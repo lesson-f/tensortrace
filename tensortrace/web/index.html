@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TensorTrace — Live Bittensor Subnet Consensus &amp; Weight-Anomaly Debugger</title>
+<style>
+  :root {
+    --bg: #080b12;
+    --surface: #0f1522;
+    --surface2: #151d2e;
+    --border: #232f48;
+    --text: #e6edf7;
+    --muted: #8b9bb8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --orange: #f97316;
+    --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(180deg, #0e1628 0%, #0a0f1c 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header-row {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    color: #050810;
+    font-family: var(--mono);
+    font-size: 15px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 11.5px; color: var(--muted); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  select, input, button {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  button {
+    cursor: pointer;
+    font-weight: 600;
+    transition: border-color .15s, background .15s;
+  }
+  button:hover { border-color: var(--accent); background: #1b2740; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    border-color: transparent;
+    color: #fff;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+  .pill.live { background: rgba(34,197,94,.14); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }
+  .pill.snap { background: rgba(234,179,8,.14); color: #facc15; border: 1px solid rgba(234,179,8,.35); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .head-bar {
+    max-width: 1440px;
+    margin: 10px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .head-bar b { color: var(--text); }
+  nav.tabs {
+    max-width: 1440px;
+    margin: 16px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--muted);
+    padding: 10px 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .kpi-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 280px 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 1050px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(35,47,72,.7); white-space: nowrap; }
+  th {
+    position: sticky; top: 0; background: var(--surface2);
+    color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  tr:hover td { background: rgba(56,189,248,.05); }
+  .mono { font-family: var(--mono); }
+  .num { text-align: right; font-family: var(--mono); }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 5px;
+    font-size: 11px; font-weight: 700; font-family: var(--mono);
+  }
+  .b-CRITICAL, .b-WILL_FAIL, .b-CRITICAL_STALE { background: rgba(239,68,68,.16); color: #f87171; border: 1px solid rgba(239,68,68,.35); }
+  .b-HIGH, .b-STALE, .b-WARNING { background: rgba(249,115,22,.16); color: #fb923c; border: 1px solid rgba(249,115,22,.35); }
+  .b-MEDIUM, .b-LOW_VTRUST { background: rgba(234,179,8,.16); color: #facc15; border: 1px solid rgba(234,179,8,.35); }
+  .b-LOW, .b-INFO { background: rgba(56,189,248,.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,.35); }
+  .b-HEALTHY, .b-PASS, .b-OK { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }
+  .b-NEVER_SET { background: rgba(148,163,184,.16); color: #cbd5e1; border: 1px solid rgba(148,163,184,.35); }
+  .finding {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .finding.CRITICAL { border-left-color: var(--red); }
+  .finding.HIGH { border-left-color: var(--orange); }
+  .finding.MEDIUM { border-left-color: var(--yellow); }
+  .finding.INFO { border-left-color: var(--green); }
+  .finding-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .finding-title { font-weight: 700; font-size: 13.5px; }
+  .finding-fix { margin-top: 6px; font-size: 12px; color: #93c5fd; font-family: var(--mono); }
+  .gauge-box { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input, .field select { width: 100%; }
+  .code-box {
+    background: #050810;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #7dd3fc;
+    overflow-x: auto;
+    margin-top: 10px;
+  }
+  .bar-track { width: 88px; height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .alert-banner {
+    background: rgba(234,179,8,.12);
+    border: 1px solid rgba(234,179,8,.35);
+    color: #fde047;
+    padding: 9px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    display: none;
+  }
+  .muted { color: var(--muted); }
+  .loading { color: var(--accent); font-family: var(--mono); font-size: 12.5px; padding: 14px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-row">
+    <div class="brand">
+      <div class="logo">TT</div>
+      <div>
+        <h1>TensorTrace <span style="font-weight:400;color:var(--muted);font-size:12px;">v0.1.0</span></h1>
+        <div class="sub">Live Bittensor Subnet Consensus, Weight-Anomaly &amp; Emission Debugger</div>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="modePill" class="pill live"><span class="dot"></span><span id="modeText">CONNECTING</span></span>
+      <select id="networkSelect" title="Select Network">
+        <option value="finney">Finney Mainnet (LIVE RPC)</option>
+        <option value="testnet">Bittensor Testnet (LIVE RPC)</option>
+        <option value="snapshot">Finney Verified Snapshot (Offline)</option>
+        <option value="snapshot-testnet">Testnet Verified Snapshot (Offline)</option>
+      </select>
+      <input id="netuidInput" type="number" min="0" max="512" value="1" style="width:82px" title="Active Subnet NetUID" />
+      <button class="primary" onclick="inspectSelectedSubnet()">Inspect SN</button>
+      <button onclick="refreshAll(true)">Refresh</button>
+    </div>
+  </div>
+  <div class="head-bar" id="headBar">
+    <span>Chain: <b id="hbChain">—</b></span>
+    <span>Block: <b id="hbBlock">—</b></span>
+    <span>Runtime: <b id="hbSpec">—</b></span>
+    <span>Hash: <b id="hbHash">—</b></span>
+    <span>Endpoint: <b id="hbEndpoint">—</b></span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="radar" onclick="switchTab('radar')">1. Network &amp; Subnet Radar</button>
+  <button class="tab-btn" data-tab="inspect" onclick="switchTab('inspect')">2. Consensus &amp; Security Inspector</button>
+  <button class="tab-btn" data-tab="debugger" onclick="switchTab('debugger')">3. Weight-Tx Debugger &amp; Live Blocks</button>
+  <button class="tab-btn" data-tab="hyperparams" onclick="switchTab('hyperparams')">4. Hyperparams &amp; CR Audit</button>
+</nav>
+
+<main>
+  <div id="fallbackBanner" class="alert-banner"></div>
+
+  <!-- TAB 1: NETWORK RADAR -->
+  <section id="tab-radar" class="panel active">
+    <div class="kpi-grid">
+      <div class="card"><div class="kpi-label">Active Subnets</div><div class="kpi-val" id="ovSubnets">—</div><div class="kpi-sub">Decoded via Subtensor SCALE RPC</div></div>
+      <div class="card"><div class="kpi-label">Total TAO Pool Reserve</div><div class="kpi-val" id="ovTao">—</div><div class="kpi-sub">Across all dynamic TAO pools</div></div>
+      <div class="card"><div class="kpi-label">TAO Emission / Block</div><div class="kpi-val" id="ovEmission">—</div><div class="kpi-sub">~12s block cadence (7,200/day)</div></div>
+      <div class="card"><div class="kpi-label">Latest Block Height</div><div class="kpi-val" id="ovBlock">—</div><div class="kpi-sub" id="ovTime">UTC —</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>Live Bittensor Subnet Directory</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="subnetSearch" placeholder="Filter by netuid, name, symbol..." oninput="renderSubnetTable()" style="width:240px;" />
+          <select id="subnetSort" onchange="renderSubnetTable()">
+            <option value="tao_desc">Sort: TAO Pool (High-Low)</option>
+            <option value="price_desc">Sort: Alpha Price (High-Low)</option>
+            <option value="em_desc">Sort: TAO Emission/blk</option>
+            <option value="netuid_asc">Sort: NetUID (Asc)</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SN</th><th>Subnet Name</th><th>Symbol</th>
+              <th class="num">TAO Reserve</th><th class="num">Alpha Spot (TAO)</th>
+              <th class="num">TAO/Block</th><th class="num">Tempo</th>
+              <th>Epoch Progress</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="subnetTableBody"><tr><td colspan="9" class="loading">Loading live subnets from Subtensor...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CONSENSUS & SECURITY INSPECTOR -->
+  <section id="tab-inspect" class="panel">
+    <div id="inspectStatus" class="loading" style="display:none;">Fetching full metagraph &amp; weight vectors...</div>
+    <div class="grid-3">
+      <div class="card gauge-box">
+        <div class="kpi-label" id="inTitle">Subnet Health Score</div>
+        <svg id="healthGauge" width="180" height="125" viewBox="0 0 180 125"></svg>
+        <div id="inSubtitle" class="kpi-sub">Select a subnet to audit</div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span>Decentralization &amp; Liveness Metrics</span><span id="inGradeBadge" class="badge b-INFO">—</span></div>
+        <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0;">
+          <div><div class="kpi-label">Nakamoto 33% / 51%</div><div class="kpi-val" style="font-size:20px" id="inNakamoto">—</div><div class="kpi-sub" id="inTop3">Top-3 share: —</div></div>
+          <div><div class="kpi-label">Stake HHI / Gini</div><div class="kpi-val" style="font-size:20px" id="inHhi">—</div><div class="kpi-sub" id="inStakeTotal">Total Stake: —</div></div>
+          <div><div class="kpi-label">Stale Validators</div><div class="kpi-val" style="font-size:20px" id="inStale">—</div><div class="kpi-sub" id="inLag">Median lag: —</div></div>
+          <div><div class="kpi-label">Weight-Copy Pairs</div><div class="kpi-val" style="font-size:20px" id="inCopy">—</div><div class="kpi-sub" id="inWVecs">Visible vectors: —</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span>Top Validator Stake Share</span><span class="muted mono" style="font-size:11px;">Cartel Concentration View</span></div>
+        <svg id="stakeChart" width="100%" height="165" viewBox="0 0 420 165"></svg>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title"><span>Security &amp; Consensus Findings</span><span id="findingsCount" class="muted mono">0</span></div>
+        <div id="findingsList"><div class="muted">No report loaded yet.</div></div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span>Trust vs Consensus Scatter (Yuma Clipping Radar)</span><span class="muted mono" style="font-size:11px;">Diagonal = aligned; off-diagonal = clipped</span></div>
+        <svg id="scatterChart" width="100%" height="230" viewBox="0 0 460 230"></svg>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title"><span>Validator Liveness &amp; Stale-Weight Monitor</span><span class="muted mono" style="font-size:11px;">Click "Debug" to pre-fill Tx Debugger</span></div>
+        <div class="table-wrap" style="max-height:340px;">
+          <table>
+            <thead><tr><th>UID</th><th>Hotkey</th><th class="num">Stake (TAO)</th><th class="num">VTrust</th><th class="num">Lag (blk)</th><th class="num">Wts</th><th>Status</th><th></th></tr></thead>
+            <tbody id="valTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><span>Weight-Copying / Mirroring Cluster Detector</span><span class="muted mono" style="font-size:11px;">Cosine &ge; 0.96</span></div>
+        <div class="table-wrap" style="max-height:340px;">
+          <table>
+            <thead><tr><th>Pair (UIDs)</th><th class="num">Cosine</th><th class="num">Jaccard</th><th class="num">Shared</th><th class="num">Combined Stake</th></tr></thead>
+            <tbody id="copyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>Top Miners &amp; Divergence Outliers</span><span class="muted mono" id="minerMeta">—</span></div>
+      <div class="table-wrap" style="max-height:300px;">
+        <table>
+          <thead><tr><th>UID</th><th>Hotkey</th><th>Axon</th><th class="num">Incentive</th><th class="num">Consensus</th><th class="num">Trust</th><th class="num">Emission (TAO)</th><th class="num">Stake</th></tr></thead>
+          <tbody id="minerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WEIGHT-TX DEBUGGER & LIVE BLOCK STREAM -->
+  <section id="tab-debugger" class="panel">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-title"><span>Interactive Weight-Update Pre-Flight Simulator &amp; Error Root-Cause Debugger</span></div>
+      <div class="form-grid">
+        <div class="field"><label>Subnet NetUID</label><input id="dbgNetuid" type="number" value="1" /></div>
+        <div class="field">
+          <label>Extrinsic Action</label>
+          <select id="dbgAction">
+            <option value="set_weights">set_weights</option>
+            <option value="commit_weights">commit_weights</option>
+            <option value="reveal_weights">reveal_weights</option>
+            <option value="commit_crv3_weights">commit_crv3_weights</option>
+            <option value="serve_axon">serve_axon</option>
+          </select>
+        </div>
+        <div class="field"><label>Validator UID (optional)</label><input id="dbgUid" type="number" placeholder="e.g. 252" /></div>
+        <div class="field"><label>Version Key (optional)</label><input id="dbgVersion" type="number" placeholder="e.g. 0" /></div>
+        <div class="field"><label>Weight Vector Len</label><input id="dbgWeightCount" type="number" placeholder="e.g. 12" /></div>
+        <div class="field"><label>Max Single u16 Weight</label><input id="dbgMaxWeight" type="number" placeholder="0..65535" /></div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:2fr 1fr auto;align-items:end;">
+        <div class="field"><label>Raw Subtensor Error Name / Log (optional)</label><input id="dbgError" placeholder="e.g. SettingWeightsTooFast, CommitRevealEnabled, IncorrectWeightVersionKey..." /></div>
+        <div class="field"><label>Hotkey SS58 (optional)</label><input id="dbgHotkey" placeholder="5..." /></div>
+        <button class="primary" onclick="runDebugger()">Run Pre-Flight Audit</button>
+      </div>
+      <div id="dbgResult" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>Live Decoded Block Extrinsics (SubtensorModule Inspector)</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="blkCount">
+            <option value="3">Last 3 blocks</option>
+            <option value="5" selected>Last 5 blocks</option>
+            <option value="8">Last 8 blocks</option>
+          </select>
+          <label style="font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center;">
+            <input id="blkSubtensorOnly" type="checkbox" onchange="renderBlocksTable()" /> SubtensorModule only
+          </label>
+          <button onclick="loadBlocks()">Scan Live Blocks</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:380px;">
+        <table>
+          <thead><tr><th>Block</th><th>Idx</th><th>Signed</th><th>Pallet.Call</th><th class="num">SN</th><th>Signer</th><th>Decoded Payload</th></tr></thead>
+          <tbody id="blocksTableBody"><tr><td colspan="7" class="muted">Click "Scan Live Blocks" to decode extrinsics from chain head.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HYPERPARAMS & COMMIT-REVEAL AUDIT -->
+  <section id="tab-hyperparams" class="panel">
+    <div class="card">
+      <div class="section-title">
+        <span>Subtensor v602 Hyperparameters &amp; Security Posture</span>
+        <span class="muted mono" id="hpSubnetLabel">SN1</span>
+      </div>
+      <div id="hpGrid" class="kpi-grid"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+let state = {
+  network: 'finney',
+  overview: null,
+  report: null,
+  blocks: null,
+};
+
+function currentNetwork() {
+  return document.getElementById('networkSelect').value;
+}
+
+function shortKey(k) {
+  if (!k || k.length < 16) return k || '—';
+  return k.slice(0, 8) + '…' + k.slice(-6);
+}
+
+function fmtNum(v, d = 2) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+  return Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+function updateHead(head, fallbackNote) {
+  if (!head) return;
+  const pill = document.getElementById('modePill');
+  const isLive = head.mode === 'LIVE RPC';
+  pill.className = 'pill ' + (isLive ? 'live' : 'snap');
+  document.getElementById('modeText').textContent = head.mode;
+  document.getElementById('hbChain').textContent = `${head.chain_name} (${head.network})`;
+  document.getElementById('hbBlock').textContent = '#' + Number(head.block_number).toLocaleString();
+  document.getElementById('hbSpec').textContent = `${head.spec_name} v${head.spec_version}`;
+  document.getElementById('hbHash').textContent = shortKey(head.block_hash);
+  document.getElementById('hbEndpoint').textContent = head.endpoint;
+  const banner = document.getElementById('fallbackBanner');
+  if (fallbackNote) {
+    banner.style.display = 'block';
+    banner.textContent = fallbackNote;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'inspect' && !state.report) inspectSelectedSubnet();
+  if (name === 'debugger' && !state.blocks) loadBlocks();
+  if (name === 'hyperparams' && !state.report) inspectSelectedSubnet();
+}
+
+async function fetchJson(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function loadOverview(force = false) {
+  const net = currentNetwork();
+  document.getElementById('subnetTableBody').innerHTML = '<tr><td colspan="9" class="loading">Querying Subtensor RPC for all subnets...</td></tr>';
+  try {
+    const data = await fetchJson(`/api/overview?network=${encodeURIComponent(net)}&refresh=${force ? 1 : 0}`);
+    state.overview = data;
+    updateHead(data.head, data.fallback_note);
+    document.getElementById('ovSubnets').textContent = data.summary.total_subnets;
+    document.getElementById('ovTao').textContent = fmtNum(data.summary.total_tao_in_pools, 1) + ' τ';
+    document.getElementById('ovEmission').textContent = fmtNum(data.summary.total_tao_emission_per_block, 4) + ' τ';
+    document.getElementById('ovBlock').textContent = '#' + Number(data.head.block_number).toLocaleString();
+    document.getElementById('ovTime').textContent = 'UTC ' + data.head.captured_at_utc;
+    renderSubnetTable();
+  } catch (err) {
+    document.getElementById('subnetTableBody').innerHTML = `<tr><td colspan="9" style="color:#f87171">${err.message}</td></tr>`;
+  }
+}
+
+function renderSubnetTable() {
+  if (!state.overview) return;
+  const q = (document.getElementById('subnetSearch').value || '').toLowerCase();
+  const sort = document.getElementById('subnetSort').value;
+  let rows = [...state.overview.subnets];
+  if (q) {
+    rows = rows.filter(s => String(s.netuid).includes(q) || (s.name || '').toLowerCase().includes(q) || (s.symbol || '').toLowerCase().includes(q));
+  }
+  rows.sort((a, b) => {
+    if (sort === 'price_desc') return b.spot_price_tao - a.spot_price_tao;
+    if (sort === 'em_desc') return b.tao_emission_per_block - a.tao_emission_per_block;
+    if (sort === 'netuid_asc') return a.netuid - b.netuid;
+    return b.tao_in - a.tao_in;
+  });
+  const detailed = state.overview.detailed_netuids;
+  const html = rows.map(s => {
+    const pct = s.tempo > 0 ? Math.min(100, Math.round((s.blocks_since_last_step / s.tempo) * 100)) : 0;
+    const snapTag = detailed ? (detailed.includes(s.netuid) ? ' <span class="badge b-HEALTHY">SNAP</span>' : '') : '';
+    return `<tr>
+      <td class="mono"><b>SN${s.netuid}</b></td>
+      <td>${escapeHtml(s.name)}${snapTag}</td>
+      <td class="mono">${escapeHtml(s.symbol)}</td>
+      <td class="num">${fmtNum(s.tao_in, 2)} τ</td>
+      <td class="num">${fmtNum(s.spot_price_tao, 6)}</td>
+      <td class="num">${fmtNum(s.tao_emission_per_block, 5)}</td>
+      <td class="num">${s.tempo}</td>
+      <td><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span> <span class="mono muted" style="font-size:11px">${s.blocks_until_next_epoch}b</span></td>
+      <td><button onclick="openSubnet(${s.netuid})">Inspect</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('subnetTableBody').innerHTML = html || '<tr><td colspan="9" class="muted">No matching subnets.</td></tr>';
+}
+
+function openSubnet(netuid) {
+  document.getElementById('netuidInput').value = netuid;
+  document.getElementById('dbgNetuid').value = netuid;
+  switchTab('inspect');
+  inspectSelectedSubnet();
+}
+
+async function inspectSelectedSubnet(force = false) {
+  const netuid = Number(document.getElementById('netuidInput').value || 1);
+  const net = currentNetwork();
+  document.getElementById('dbgNetuid').value = netuid;
+  const st = document.getElementById('inspectStatus');
+  st.style.display = 'block';
+  st.textContent = `Fetching live SCALE metagraph & weight vectors for SN${netuid}...`;
+  try {
+    const data = await fetchJson(`/api/subnet/${netuid}?network=${encodeURIComponent(net)}&refresh=${force ? 1 : 0}`);
+    state.report = data;
+    updateHead(data.head, data.fallback_note);
+    renderReport(data);
+    renderHyperparams(data);
+    st.style.display = 'none';
+  } catch (err) {
+    st.textContent = 'Error: ' + err.message;
+  }
+}
+
+function renderGauge(score, grade) {
+  const color = score >= 80 ? '#22c55e' : (score >= 60 ? '#eab308' : (score >= 40 ? '#f97316' : '#ef4444'));
+  const r = 68, cx = 90, cy = 92;
+  const circ = Math.PI * r;
+  const dash = (score / 100) * circ;
+  document.getElementById('healthGauge').innerHTML = `
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${dash} ${circ}"/>
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" fill="#e6edf7" font-size="30" font-weight="800" font-family="monospace">${score}</text>
+    <text x="${cx}" y="${cy+12}" text-anchor="middle" fill="${color}" font-size="13" font-weight="700" font-family="monospace">GRADE ${grade}</text>
+  `;
+}
+
+function renderStakeChart(validators) {
+  const top = validators.slice(0, 6);
+  if (!top.length) {
+    document.getElementById('stakeChart').innerHTML = '<text x="10" y="30" fill="#8b9bb8" font-size="12">No permitted validators on this subnet.</text>';
+    return;
+  }
+  const maxShare = Math.max(...top.map(v => v.stake_share), 0.05);
+  const bars = top.map((v, i) => {
+    const y = 8 + i * 25;
+    const w = Math.max(4, Math.round((v.stake_share / maxShare) * 230));
+    const col = v.stake_share > 0.33 ? '#ef4444' : (v.stake_share > 0.2 ? '#f97316' : '#38bdf8');
+    return `
+      <text x="4" y="${y+14}" fill="#cbd5e1" font-size="11" font-family="monospace">UID ${String(v.uid).padStart(3,' ')}</text>
+      <rect x="74" y="${y+3}" width="230" height="14" rx="3" fill="#151d2e"/>
+      <rect x="74" y="${y+3}" width="${w}" height="14" rx="3" fill="${col}"/>
+      <text x="312" y="${y+14}" fill="#e6edf7" font-size="11" font-family="monospace">${(v.stake_share*100).toFixed(1)}% (${fmtNum(v.stake_tao,0)}τ)</text>
+    `;
+  }).join('');
+  document.getElementById('stakeChart').innerHTML = bars;
+}
+
+function renderScatter(report) {
+  const pts = [...(report.top_miners || []), ...(report.divergence_outliers || [])];
+  const pad = { l: 42, r: 16, t: 14, b: 30 };
+  const W = 460 - pad.l - pad.r, H = 230 - pad.t - pad.b;
+  let svg = `
+    <rect x="${pad.l}" y="${pad.t}" width="${W}" height="${H}" fill="#0a0f1c" stroke="#232f48"/>
+    <line x1="${pad.l}" y1="${pad.t+H}" x2="${pad.l+W}" y2="${pad.t}" stroke="#334155" stroke-dasharray="4 4"/>
+    <text x="${pad.l + W/2}" y="222" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace">Consensus (0.0 → 1.0)</text>
+    <text x="12" y="${pad.t + H/2}" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace" transform="rotate(-90 12 ${pad.t + H/2})">Trust</text>
+  `;
+  const seen = new Set();
+  for (const p of pts) {
+    if (seen.has(p.uid)) continue;
+    seen.add(p.uid);
+    const x = pad.l + Math.min(1, Math.max(0, p.consensus || 0)) * W;
+    const y = pad.t + H - Math.min(1, Math.max(0, p.trust || 0)) * H;
+    const gap = Math.abs((p.trust || 0) - (p.consensus || 0));
+    const col = gap >= 0.25 ? '#ef4444' : '#38bdf8';
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${gap>=0.25?5:3.5}" fill="${col}" fill-opacity="0.82"><title>UID ${p.uid} | Trust=${p.trust} Consensus=${p.consensus}</title></circle>`;
+  }
+  document.getElementById('scatterChart').innerHTML = svg;
+}
+
+function renderReport(r) {
+  const snName = r.subnet ? `SN${r.subnet.netuid} · ${r.subnet.name}` : `Subnet`;
+  document.getElementById('inTitle').textContent = snName;
+  document.getElementById('inSubtitle').textContent = `${r.total_neurons} neurons (${r.validator_count} val / ${r.miner_count} miners)`;
+  renderGauge(r.health_score, r.risk_grade);
+
+  const gb = document.getElementById('inGradeBadge');
+  gb.textContent = `Grade ${r.risk_grade} (${r.health_score}/100)`;
+  gb.className = 'badge ' + (r.health_score >= 70 ? 'b-HEALTHY' : (r.health_score >= 50 ? 'b-MEDIUM' : 'b-CRITICAL'));
+
+  document.getElementById('inNakamoto').textContent = `${r.nakamoto_33} / ${r.nakamoto_51}`;
+  document.getElementById('inTop3').textContent = `Top-3 share: ${(r.top3_stake_share*100).toFixed(1)}%`;
+  document.getElementById('inHhi').textContent = `${r.stake_hhi.toFixed(3)} / ${r.stake_gini.toFixed(2)}`;
+  document.getElementById('inStakeTotal').textContent = `Total Stake: ${fmtNum(r.total_stake_tao, 0)} τ`;
+  document.getElementById('inStale').textContent = `${r.stale_validator_count} / ${r.validator_count}`;
+  document.getElementById('inLag').textContent = `Median lag: ${r.median_validator_lag_blocks} blks`;
+  document.getElementById('inCopy').textContent = r.weight_copy_pairs.length;
+  document.getElementById('inWVecs').textContent = `Visible weight vectors: ${r.weight_vectors_visible}`;
+
+  renderStakeChart(r.validators);
+  renderScatter(r);
+
+  document.getElementById('findingsCount').textContent = `${r.findings.length} finding(s)`;
+  document.getElementById('findingsList').innerHTML = r.findings.map(f => `
+    <div class="finding ${f.severity}">
+      <div class="finding-head">
+        <span class="finding-title">${escapeHtml(f.title)}</span>
+        <span class="badge b-${f.severity}">${f.severity}</span>
+      </div>
+      <div style="font-size:12.5px;color:#cbd5e1;">${escapeHtml(f.summary)}</div>
+      <div class="finding-fix">Fix: ${escapeHtml(f.remediation)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('valTableBody').innerHTML = r.validators.map(v => `
+    <tr>
+      <td class="mono"><b>${v.uid}</b></td>
+      <td class="mono" title="${v.hotkey}">${shortKey(v.hotkey)}</td>
+      <td class="num">${fmtNum(v.stake_tao, 1)}</td>
+      <td class="num">${v.validator_trust.toFixed(3)}</td>
+      <td class="num">${v.lag_blocks}</td>
+      <td class="num">${v.weight_targets}</td>
+      <td><span class="badge b-${v.status}">${v.status}</span></td>
+      <td><button style="padding:3px 7px;font-size:11px" onclick="debugValidator(${r.subnet ? r.subnet.netuid : 1}, ${v.uid})">Debug</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="8" class="muted">No permitted validators.</td></tr>';
+
+  document.getElementById('copyTableBody').innerHTML = r.weight_copy_pairs.map(p => `
+    <tr>
+      <td class="mono"><b>UID ${p.uid_a}</b> ↔ <b>UID ${p.uid_b}</b></td>
+      <td class="num" style="color:#fb923c"><b>${p.cosine_similarity.toFixed(4)}</b></td>
+      <td class="num">${p.jaccard_overlap.toFixed(2)}</td>
+      <td class="num">${p.shared_targets}</td>
+      <td class="num">${fmtNum(p.stake_a_tao + p.stake_b_tao, 0)} τ</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="muted">No weight-copying pairs detected (&ge;0.96 cosine) — either weights are independent or shielded by Commit-Reveal.</td></tr>';
+
+  document.getElementById('minerMeta').textContent = `Showing top ${r.top_miners.length} miners by incentive | ${r.divergence_outliers.length} divergence outlier(s)`;
+  document.getElementById('minerTableBody').innerHTML = r.top_miners.map(m => `
+    <tr>
+      <td class="mono"><b>${m.uid}</b></td>
+      <td class="mono" title="${m.hotkey}">${shortKey(m.hotkey)}</td>
+      <td class="mono muted">${escapeHtml(m.axon)}</td>
+      <td class="num">${m.incentive.toFixed(4)}</td>
+      <td class="num">${m.consensus.toFixed(4)}</td>
+      <td class="num">${m.trust.toFixed(4)}</td>
+      <td class="num">${m.emission_tao.toFixed(5)}</td>
+      <td class="num">${fmtNum(m.stake_tao, 1)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderHyperparams(r) {
+  const hp = r.hyperparams;
+  document.getElementById('hpSubnetLabel').textContent = r.subnet ? `SN${r.subnet.netuid} (${r.subnet.name})` : '—';
+  if (!hp) {
+    document.getElementById('hpGrid').innerHTML = '<div class="muted">Hyperparameters unavailable.</div>';
+    return;
+  }
+  const items = [
+    ['Commit-Reveal Weights', hp.commit_reveal_weights_enabled ? 'ENABLED' : 'DISABLED', hp.commit_reveal_weights_enabled ? 'b-HEALTHY' : 'b-MEDIUM'],
+    ['Commit-Reveal Period', `${hp.commit_reveal_period} tempo(s)`, 'b-INFO'],
+    ['Epoch Tempo', `${hp.tempo} blocks (~${Math.round(hp.tempo*12/60)} min)`, 'b-INFO'],
+    ['Weights Rate Limit', `${hp.weights_rate_limit} blocks`, hp.weights_rate_limit > hp.tempo ? 'b-MEDIUM' : 'b-HEALTHY'],
+    ['Weights Version Key', `${hp.weights_version}`, 'b-INFO'],
+    ['Min / Max Weights', `${hp.min_allowed_weights} UIDs / max ${hp.max_weights_limit}`, 'b-INFO'],
+    ['Liquid Alpha', hp.liquid_alpha_enabled ? `ON (${hp.alpha_low}–${hp.alpha_high})` : 'OFF', 'b-INFO'],
+    ['Yuma Consensus', `v${hp.yuma_version ?? 1} (rho=${hp.rho}, kappa=${hp.kappa_ratio})`, 'b-INFO'],
+    ['Immunity Period', `${hp.immunity_period} blocks`, 'b-INFO'],
+    ['Max Validators', `${hp.max_validators}`, 'b-INFO'],
+    ['Registration Burn', `${hp.min_burn_tao} – ${hp.max_burn_tao} τ`, hp.registration_allowed ? 'b-HEALTHY' : 'b-MEDIUM'],
+    ['Subnet Active / Transfers', `${hp.subnet_is_active ? 'ACTIVE' : 'PAUSED'} / ${hp.transfers_enabled ? 'ON' : 'OFF'}`, hp.subnet_is_active ? 'b-HEALTHY' : 'b-HIGH'],
+  ];
+  document.getElementById('hpGrid').innerHTML = items.map(([k, v, cls]) => `
+    <div class="card" style="background:var(--surface2);">
+      <div class="kpi-label">${k}</div>
+      <div style="margin-top:8px;"><span class="badge ${cls}" style="font-size:12.5px;">${v}</span></div>
+    </div>
+  `).join('');
+}
+
+function debugValidator(netuid, uid) {
+  document.getElementById('dbgNetuid').value = netuid;
+  document.getElementById('dbgUid').value = uid;
+  switchTab('debugger');
+  runDebugger();
+}
+
+async function runDebugger() {
+  const payload = {
+    network: currentNetwork(),
+    netuid: Number(document.getElementById('dbgNetuid').value || 1),
+    action: document.getElementById('dbgAction').value,
+    uid: document.getElementById('dbgUid').value,
+    hotkey: document.getElementById('dbgHotkey').value,
+    version_key: document.getElementById('dbgVersion').value,
+    weight_count: document.getElementById('dbgWeightCount').value,
+    max_weight_u16: document.getElementById('dbgMaxWeight').value,
+    error_text: document.getElementById('dbgError').value,
+  };
+  document.getElementById('dbgResult').innerHTML = '<div class="loading">Running on-chain pre-flight simulation...</div>';
+  try {
+    const res = await fetchJson('/api/debug-tx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    updateHead(res.head, res.fallback_note);
+    const checksHtml = res.checks.map(c => `
+      <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(35,47,72,.5);">
+        <span class="badge ${c.passed ? 'b-PASS' : 'b-WILL_FAIL'}">${c.passed ? 'PASS' : 'FAIL'}</span>
+        <b class="mono" style="min-width:190px;">${escapeHtml(c.check)}</b>
+        <span style="color:#cbd5e1;">${escapeHtml(c.detail)}</span>
+      </div>
+    `).join('');
+    const fixesHtml = res.remediations.length
+      ? `<div style="margin-top:10px;"><b>Recommended Fixes:</b><ul style="margin:5px 0 0 18px;color:#93c5fd;">${res.remediations.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>`
+      : '';
+    const waitHtml = res.blocks_to_wait > 0
+      ? `<span class="badge b-HIGH" style="margin-left:8px;">WAIT ${res.blocks_to_wait} BLOCKS (~${res.blocks_to_wait*12}s) → #${res.next_allowed_block}</span>`
+      : '';
+    document.getElementById('dbgResult').innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <span class="badge b-${res.status}" style="font-size:13px;padding:4px 10px;">${res.status}</span>
+        <span class="mono">SN${res.netuid} · ${escapeHtml(res.action)} @ Block #${Number(res.block_number).toLocaleString()}</span>
+        ${waitHtml}
+      </div>
+      ${checksHtml}
+      ${fixesHtml}
+      ${res.suggested_cli ? `<div class="code-box"># Ready-to-run SDK snippet:<br/>${escapeHtml(res.suggested_cli)}</div>` : ''}
+    `;
+  } catch (err) {
+    document.getElementById('dbgResult').innerHTML = `<div style="color:#f87171">${err.message}</div>`;
+  }
+}
+
+async function loadBlocks() {
+  const net = currentNetwork();
+  const count = document.getElementById('blkCount').value;
+  document.getElementById('blocksTableBody').innerHTML = '<tr><td colspan="7" class="loading">Decoding recent blocks from Subtensor...</td></tr>';
+  try {
+    const data = await fetchJson(`/api/blocks?network=${encodeURIComponent(net)}&count=${count}`);
+    state.blocks = data;
+    updateHead(data.head, data.fallback_note);
+    renderBlocksTable();
+  } catch (err) {
+    document.getElementById('blocksTableBody').innerHTML = `<tr><td colspan="7" style="color:#f87171">${err.message}</td></tr>`;
+  }
+}
+
+function renderBlocksTable() {
+  if (!state.blocks) return;
+  const onlySub = document.getElementById('blkSubtensorOnly').checked;
+  const rows = state.blocks.extrinsics.filter(e => !onlySub || e.pallet_name === 'SubtensorModule');
+  document.getElementById('blocksTableBody').innerHTML = rows.map(e => {
+    const isSub = e.pallet_name === 'SubtensorModule';
+    return `<tr>
+      <td class="mono">#${e.block_number}</td>
+      <td class="mono">${e.extrinsic_index}</td>
+      <td><span class="badge ${e.signed ? 'b-INFO' : 'b-NEVER_SET'}">${e.signed ? 'SIGNED' : 'INHERENT'}</span></td>
+      <td class="mono" style="color:${isSub ? '#38bdf8' : '#cbd5e1'}"><b>${escapeHtml(e.pallet_name)}</b>.${escapeHtml(e.call_name)}</td>
+      <td class="num">${e.netuid !== null && e.netuid !== undefined ? 'SN' + e.netuid : '—'}</td>
+      <td class="mono" title="${e.signer || ''}">${shortKey(e.signer)}</td>
+      <td class="mono muted" style="font-size:11.5px;">${escapeHtml(JSON.stringify(e.details || {}))}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="muted">No matching extrinsics in scanned blocks.</td></tr>';
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+async function refreshAll(force = false) {
+  await loadOverview(force);
+  if (state.report) await inspectSelectedSubnet(force);
+}
+
+document.getElementById('networkSelect').addEventListener('change', () => {
+  state.report = null;
+  state.blocks = null;
+  loadOverview(false);
+});
+
+(function initFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const net = params.get('network');
+  if (net && [...document.getElementById('networkSelect').options].some(o => o.value === net)) {
+    document.getElementById('networkSelect').value = net;
+  }
+  const sn = params.get('netuid');
+  if (sn) {
+    document.getElementById('netuidInput').value = sn;
+    document.getElementById('dbgNetuid').value = sn;
+  }
+  const tab = params.get('tab');
+  loadOverview(false).then(() => {
+    if (tab === 'inspect') {
+      switchTab('inspect');
+    } else if (tab === 'debugger') {
+      switchTab('debugger');
+      if (params.get('autorun') === '1') runDebugger();
+    } else if (tab === 'hyperparams') {
+      switchTab('hyperparams');
+    }
+  });
+})();
+</script>
+</body>
+</html>

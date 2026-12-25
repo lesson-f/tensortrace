@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tensortrace"
+version = "0.1.0"
+description = "Live Bittensor Subnet Consensus, Weight-Anomaly & Emission Debugger (Zero-Dependency Pure Python)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "LessonF", email = "195416822+lesson-f@users.noreply.github.com"}
+]
+keywords = ["bittensor", "subtensor", "tao", "substrate", "consensus", "debugger", "analytics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Debuggers",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+tensortrace = "tensortrace.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tensortrace*"]
+
+[tool.setuptools.package-data]
+tensortrace = ["web/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
