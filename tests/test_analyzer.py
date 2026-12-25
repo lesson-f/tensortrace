@@ -11,8 +11,9 @@ from tensortrace.analyzer import (
     compute_nakamoto_coefficient,
     cosine_similarity_sparse,
     detect_weight_copying,
+    identify_burn_uids,
 )
-from tensortrace.models import ChainHead, NeuronMetrics, SubnetHyperparams
+from tensortrace.models import ChainHead, DynamicSubnet, NeuronMetrics, SubnetHyperparams
 
 
 def _make_head(block: int = 1_000_000) -> ChainHead:
@@ -148,3 +149,82 @@ def test_analyze_subnet_flags_centralization_staleness_and_copying():
     assert report.health_score < 50
     assert report.stale_validator_count == 2
     assert len(report.divergence_outliers) >= 1
+
+
+def test_burn_uid_debiasing_prevents_false_positive_weight_copying():
+    # Validators both burn 95% on UID 0 (unserved burn sink), but score completely different real miners!
+    # Raw cosine is >0.998 due to 65535^2 dominating the L2 norm, but non-burn miner overlap is 0.
+    w_val_a = [(0, 65535), (10, 1500), (11, 1200), (12, 900)]
+    w_val_b = [(0, 65535), (20, 1500), (21, 1200), (22, 900)]
+    raw_cos, _, _ = cosine_similarity_sparse(w_val_a, w_val_b)
+    assert raw_cos > 0.995
+
+    neurons = [
+        _make_neuron(0, validator=False, stake_tao=0.0, weights=[]),  # UID 0 burn sink (axon_port=0)
+        _make_neuron(1, validator=True, stake_tao=100_000, weights=w_val_a),
+        _make_neuron(2, validator=True, stake_tao=90_000, weights=w_val_b),
+    ]
+    burn_uids, burn_share = identify_burn_uids(neurons)
+    assert burn_uids == {0}
+    assert burn_share > 0.90
+
+    pairs = detect_weight_copying(neurons, burn_uids=burn_uids)
+    assert pairs == []
+
+    # Single-UID 100% burn vectors must also never trigger weight-copying
+    only_burn = [
+        _make_neuron(0, validator=False),
+        _make_neuron(1, validator=True, stake_tao=50_000, weights=[(0, 65535)]),
+        _make_neuron(2, validator=True, stake_tao=50_000, weights=[(0, 65535)]),
+    ]
+    assert detect_weight_copying(only_burn, burn_uids={0}) == []
+
+
+def test_owner_burn_uid_stripped_while_exact_miner_clones_detected():
+    sn = DynamicSubnet(
+        netuid=1,
+        name="Apex",
+        symbol="α",
+        owner_hotkey="5OwnerBurnHotkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        owner_coldkey="5OwnerBurnColdkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        tempo=99,
+        last_step=999_950,
+        blocks_since_last_step=50,
+        emission_rao=0,
+        alpha_in_rao=10**12,
+        alpha_out_rao=10**12,
+        tao_in_rao=10**11,
+        alpha_out_emission_rao=10**9,
+        alpha_in_emission_rao=0,
+        tao_in_emission_rao=0,
+        pending_alpha_emission_rao=0,
+        pending_root_emission_rao=0,
+        subnet_volume_rao=0,
+        network_registered_at=0,
+        moving_price=0.1,
+    )
+    burn_neuron = _make_neuron(248, validator=True, stake_tao=500.0, last_update=100_000, trust=0.0, consensus=0.59)
+    burn_neuron.hotkey = sn.owner_hotkey
+    burn_neuron.coldkey = sn.owner_coldkey
+    clone_w = [(248, 65535), (122, 20674), (184, 15215), (255, 9364)]
+    abandoned_w = [(248, 65535), (122, 20674), (184, 15215), (255, 9364)]
+
+    neurons = [
+        burn_neuron,
+        _make_neuron(252, validator=True, stake_tao=400_000, last_update=999_990, trust=0.0, consensus=0.0, weights=clone_w),
+        _make_neuron(138, validator=True, stake_tao=100_000, last_update=999_970, trust=0.0, consensus=0.0, weights=clone_w),
+        # Abandoned CRITICAL_STALE validator (lag = 500,000 blocks) must NOT be paired as an active weight copier
+        _make_neuron(93, validator=True, stake_tao=5_000, last_update=500_000, trust=0.0, consensus=0.0, weights=abandoned_w),
+        # Yuma v2 miner with trust=0.0 and high consensus=0.40 must NOT trigger false legacy trust==0 outlier
+        _make_neuron(122, validator=False, trust=0.0, consensus=0.1866, incentive=0.1866, emission_tao=7.58),
+    ]
+    report = analyze_subnet(_make_head(1_000_000), sn, _make_hp(cr_enabled=True, tempo=99, rate_limit=100), neurons)
+    assert report.burn_uids == [248]
+    assert len(report.weight_copy_pairs) == 1
+    assert {report.weight_copy_pairs[0].uid_a, report.weight_copy_pairs[0].uid_b} == {138, 252}
+    assert report.weight_copy_pairs[0].exact_match is True
+    assert report.divergence_outliers == []
+    codes = {f.code for f in report.findings}
+    assert "ECON_EMISSION_BURN_ACTIVE" in codes
+    assert "COPY_WEIGHT_MIRRORING" in codes
+    assert "CFG_RATE_LIMIT_EXCEEDS_TEMPO" in codes

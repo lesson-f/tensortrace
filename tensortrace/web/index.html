@@ -348,7 +348,7 @@
         <div id="findingsList"><div class="muted">No report loaded yet.</div></div>
       </div>
       <div class="card">
-        <div class="section-title"><span>Trust vs Consensus Scatter (Yuma Clipping Radar)</span><span class="muted mono" style="font-size:11px;">Diagonal = aligned; off-diagonal = clipped</span></div>
+        <div class="section-title"><span>Yuma Consensus Alignment &amp; Clipping Radar</span><span class="muted mono" style="font-size:11px;">Diagonal = aligned; below = Yuma-clipped</span></div>
         <svg id="scatterChart" width="100%" height="230" viewBox="0 0 460 230"></svg>
       </div>
     </div>
@@ -358,16 +358,16 @@
         <div class="section-title"><span>Validator Liveness &amp; Stale-Weight Monitor</span><span class="muted mono" style="font-size:11px;">Click "Debug" to pre-fill Tx Debugger</span></div>
         <div class="table-wrap" style="max-height:340px;">
           <table>
-            <thead><tr><th>UID</th><th>Hotkey</th><th class="num">Stake (TAO)</th><th class="num">VTrust</th><th class="num">Lag (blk)</th><th class="num">Wts</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>UID</th><th>Hotkey</th><th class="num" id="valStakeHdr">Stake (α)</th><th class="num">VTrust</th><th class="num">Lag (blk)</th><th class="num">Wts</th><th>Status</th><th></th></tr></thead>
             <tbody id="valTableBody"></tbody>
           </table>
         </div>
       </div>
       <div class="card">
-        <div class="section-title"><span>Weight-Copying / Mirroring Cluster Detector</span><span class="muted mono" style="font-size:11px;">Cosine &ge; 0.96</span></div>
+        <div class="section-title"><span>Weight-Copying / Mirroring Cluster Detector</span><span class="muted mono" id="copySubtitle" style="font-size:11px;">De-burned Cosine &ge; 0.96</span></div>
         <div class="table-wrap" style="max-height:340px;">
           <table>
-            <thead><tr><th>Pair (UIDs)</th><th class="num">Cosine</th><th class="num">Jaccard</th><th class="num">Shared</th><th class="num">Combined Stake</th></tr></thead>
+            <thead><tr><th>Pair (UIDs)</th><th>Type</th><th class="num">Cosine</th><th class="num">Jaccard</th><th class="num">Targets</th><th class="num">Combined Stake</th></tr></thead>
             <tbody id="copyTableBody"></tbody>
           </table>
         </div>
@@ -378,7 +378,7 @@
       <div class="section-title"><span>Top Miners &amp; Divergence Outliers</span><span class="muted mono" id="minerMeta">—</span></div>
       <div class="table-wrap" style="max-height:300px;">
         <table>
-          <thead><tr><th>UID</th><th>Hotkey</th><th>Axon</th><th class="num">Incentive</th><th class="num">Consensus</th><th class="num">Trust</th><th class="num">Emission (TAO)</th><th class="num">Stake</th></tr></thead>
+          <thead><tr><th>UID</th><th>Hotkey</th><th>Axon</th><th class="num">Incentive</th><th class="num">Pre-Clip</th><th class="num">Consensus</th><th class="num" id="minerEmHdr">Emission (α/ep)</th><th class="num" id="minerStakeHdr">Stake (α)</th></tr></thead>
           <tbody id="minerTableBody"></tbody>
         </table>
       </div>
@@ -396,8 +396,8 @@
           <select id="dbgAction">
             <option value="set_weights">set_weights</option>
             <option value="commit_weights">commit_weights</option>
+            <option value="commit_timelocked_mechanism_weights">commit_timelocked_mechanism_weights (CRv3)</option>
             <option value="reveal_weights">reveal_weights</option>
-            <option value="commit_crv3_weights">commit_crv3_weights</option>
             <option value="serve_axon">serve_axon</option>
           </select>
         </div>
@@ -521,7 +521,7 @@ async function loadOverview(force = false) {
     document.getElementById('ovTime').textContent = 'UTC ' + data.head.captured_at_utc;
     renderSubnetTable();
   } catch (err) {
-    document.getElementById('subnetTableBody').innerHTML = `<tr><td colspan="9" style="color:#f87171">${err.message}</td></tr>`;
+    document.getElementById('subnetTableBody').innerHTML = `<tr><td colspan="9" style="color:#f87171">${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -597,7 +597,7 @@ function renderGauge(score, grade) {
   `;
 }
 
-function renderStakeChart(validators) {
+function renderStakeChart(validators, unit = 'α') {
   const top = validators.slice(0, 6);
   if (!top.length) {
     document.getElementById('stakeChart').innerHTML = '<text x="10" y="30" fill="#8b9bb8" font-size="12">No permitted validators on this subnet.</text>';
@@ -606,13 +606,13 @@ function renderStakeChart(validators) {
   const maxShare = Math.max(...top.map(v => v.stake_share), 0.05);
   const bars = top.map((v, i) => {
     const y = 8 + i * 25;
-    const w = Math.max(4, Math.round((v.stake_share / maxShare) * 230));
+    const w = Math.max(4, Math.round((v.stake_share / maxShare) * 224));
     const col = v.stake_share > 0.33 ? '#ef4444' : (v.stake_share > 0.2 ? '#f97316' : '#38bdf8');
     return `
       <text x="4" y="${y+14}" fill="#cbd5e1" font-size="11" font-family="monospace">UID ${String(v.uid).padStart(3,' ')}</text>
-      <rect x="74" y="${y+3}" width="230" height="14" rx="3" fill="#151d2e"/>
+      <rect x="74" y="${y+3}" width="224" height="14" rx="3" fill="#151d2e"/>
       <rect x="74" y="${y+3}" width="${w}" height="14" rx="3" fill="${col}"/>
-      <text x="312" y="${y+14}" fill="#e6edf7" font-size="11" font-family="monospace">${(v.stake_share*100).toFixed(1)}% (${fmtNum(v.stake_tao,0)}τ)</text>
+      <text x="306" y="${y+14}" fill="#e6edf7" font-size="11" font-family="monospace">${(v.stake_share*100).toFixed(1)}% (${fmtNum(v.stake_tao,0)}${escapeHtml(unit)})</text>
     `;
   }).join('');
   document.getElementById('stakeChart').innerHTML = bars;
@@ -620,28 +620,42 @@ function renderStakeChart(validators) {
 
 function renderScatter(report) {
   const pts = [...(report.top_miners || []), ...(report.divergence_outliers || [])];
-  const pad = { l: 42, r: 16, t: 14, b: 30 };
+  const hasTrust = pts.some(p => (p.trust || 0) > 0.001);
+  const pad = { l: 44, r: 18, t: 16, b: 32 };
   const W = 460 - pad.l - pad.r, H = 230 - pad.t - pad.b;
-  let svg = `
-    <rect x="${pad.l}" y="${pad.t}" width="${W}" height="${H}" fill="#0a0f1c" stroke="#232f48"/>
-    <line x1="${pad.l}" y1="${pad.t+H}" x2="${pad.l+W}" y2="${pad.t}" stroke="#334155" stroke-dasharray="4 4"/>
-    <text x="${pad.l + W/2}" y="222" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace">Consensus (0.0 → 1.0)</text>
-    <text x="12" y="${pad.t + H/2}" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace" transform="rotate(-90 12 ${pad.t + H/2})">Trust</text>
-  `;
+  const dedup = [];
   const seen = new Set();
   for (const p of pts) {
     if (seen.has(p.uid)) continue;
     seen.add(p.uid);
-    const x = pad.l + Math.min(1, Math.max(0, p.consensus || 0)) * W;
-    const y = pad.t + H - Math.min(1, Math.max(0, p.trust || 0)) * H;
-    const gap = Math.abs((p.trust || 0) - (p.consensus || 0));
-    const col = gap >= 0.25 ? '#ef4444' : '#38bdf8';
-    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${gap>=0.25?5:3.5}" fill="${col}" fill-opacity="0.82"><title>UID ${p.uid} | Trust=${p.trust} Consensus=${p.consensus}</title></circle>`;
+    const xv = hasTrust ? (p.consensus || 0) : (p.unclipped_score ?? p.consensus ?? 0);
+    const yv = hasTrust ? (p.trust || 0) : (p.incentive || 0);
+    dedup.push({ ...p, xv, yv });
+  }
+  const maxVal = Math.min(1.0, Math.max(0.15, ...dedup.map(p => Math.max(p.xv, p.yv)) ) * 1.08);
+  const xLabel = hasTrust ? 'Consensus (0.0 → 1.0)' : `Pre-Clip Stake-Weighted Score (0 → ${maxVal.toFixed(2)})`;
+  const yLabel = hasTrust ? 'Trust' : 'Incentive';
+  let svg = `
+    <rect x="${pad.l}" y="${pad.t}" width="${W}" height="${H}" fill="#0a0f1c" stroke="#232f48"/>
+    <line x1="${pad.l}" y1="${pad.t+H}" x2="${pad.l+W}" y2="${pad.t}" stroke="#334155" stroke-dasharray="4 4"/>
+    <text x="${pad.l + W/2}" y="222" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace">${xLabel}</text>
+    <text x="13" y="${pad.t + H/2}" text-anchor="middle" fill="#8b9bb8" font-size="11" font-family="monospace" transform="rotate(-90 13 ${pad.t + H/2})">${yLabel}</text>
+  `;
+  for (const p of dedup) {
+    const x = pad.l + Math.min(1, Math.max(0, p.xv / maxVal)) * W;
+    const y = pad.t + H - Math.min(1, Math.max(0, p.yv / maxVal)) * H;
+    const gap = Math.abs(p.xv - p.yv);
+    const isBurn = Boolean(p.is_burn_sink || p.role === 'burn_sink');
+    const col = isBurn ? '#eab308' : (gap >= 0.08 ? '#ef4444' : '#38bdf8');
+    const r = (isBurn || gap >= 0.08) ? 5.2 : 3.8;
+    const label = isBurn ? `UID ${p.uid} (Burn Sink) | PreClip=${p.xv.toFixed(4)} Incentive=${p.yv.toFixed(4)}` : `UID ${p.uid} | PreClip=${p.xv.toFixed(4)} Incentive=${p.yv.toFixed(4)}`;
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" fill-opacity="0.88"><title>${escapeHtml(label)}</title></circle>`;
   }
   document.getElementById('scatterChart').innerHTML = svg;
 }
 
 function renderReport(r) {
+  const unit = r.stake_unit || 'α';
   const snName = r.subnet ? `SN${r.subnet.netuid} · ${r.subnet.name}` : `Subnet`;
   document.getElementById('inTitle').textContent = snName;
   document.getElementById('inSubtitle').textContent = `${r.total_neurons} neurons (${r.validator_count} val / ${r.miner_count} miners)`;
@@ -654,60 +668,74 @@ function renderReport(r) {
   document.getElementById('inNakamoto').textContent = `${r.nakamoto_33} / ${r.nakamoto_51}`;
   document.getElementById('inTop3').textContent = `Top-3 share: ${(r.top3_stake_share*100).toFixed(1)}%`;
   document.getElementById('inHhi').textContent = `${r.stake_hhi.toFixed(3)} / ${r.stake_gini.toFixed(2)}`;
-  document.getElementById('inStakeTotal').textContent = `Total Stake: ${fmtNum(r.total_stake_tao, 0)} τ`;
+  const equivStr = (unit === 'α' && r.total_stake_tao_equiv > 0) ? ` (~${fmtNum(r.total_stake_tao_equiv, 0)} τ)` : '';
+  document.getElementById('inStakeTotal').textContent = `Stake: ${fmtNum(r.total_stake_tao, 0)} ${unit}${equivStr}`;
   document.getElementById('inStale').textContent = `${r.stale_validator_count} / ${r.validator_count}`;
   document.getElementById('inLag').textContent = `Median lag: ${r.median_validator_lag_blocks} blks`;
   document.getElementById('inCopy').textContent = r.weight_copy_pairs.length;
-  document.getElementById('inWVecs').textContent = `Visible weight vectors: ${r.weight_vectors_visible}`;
+  const burnMeta = (r.burn_uids && r.burn_uids.length) ? ` · Burn UID ${r.burn_uids.join(',')} (${(r.burn_weight_share*100).toFixed(0)}%)` : '';
+  document.getElementById('inWVecs').textContent = `Vectors: ${r.weight_vectors_visible}${burnMeta}`;
 
-  renderStakeChart(r.validators);
+  document.getElementById('valStakeHdr').textContent = `Stake (${unit})`;
+  document.getElementById('minerEmHdr').textContent = `Emission (${unit}/ep)`;
+  document.getElementById('minerStakeHdr').textContent = `Stake (${unit})`;
+  document.getElementById('copySubtitle').textContent = (r.burn_uids && r.burn_uids.length)
+    ? `De-burned (excl. UID ${r.burn_uids.join(',')}) · Cosine ≥ 0.96`
+    : 'Cosine ≥ 0.96 · Jaccard ≥ 0.50';
+
+  renderStakeChart(r.validators, unit);
   renderScatter(r);
 
   document.getElementById('findingsCount').textContent = `${r.findings.length} finding(s)`;
-  document.getElementById('findingsList').innerHTML = r.findings.map(f => `
-    <div class="finding ${f.severity}">
+  document.getElementById('findingsList').innerHTML = r.findings.map(f => {
+    const sev = escapeHtml(f.severity);
+    return `
+    <div class="finding ${sev}">
       <div class="finding-head">
         <span class="finding-title">${escapeHtml(f.title)}</span>
-        <span class="badge b-${f.severity}">${f.severity}</span>
+        <span class="badge b-${sev}">${sev}</span>
       </div>
       <div style="font-size:12.5px;color:#cbd5e1;">${escapeHtml(f.summary)}</div>
       <div class="finding-fix">Fix: ${escapeHtml(f.remediation)}</div>
     </div>
-  `).join('');
+  `;}).join('');
 
-  document.getElementById('valTableBody').innerHTML = r.validators.map(v => `
+  document.getElementById('valTableBody').innerHTML = r.validators.map(v => {
+    const st = escapeHtml(v.status);
+    return `
     <tr>
-      <td class="mono"><b>${v.uid}</b></td>
-      <td class="mono" title="${v.hotkey}">${shortKey(v.hotkey)}</td>
+      <td class="mono"><b>${Number(v.uid)}</b></td>
+      <td class="mono" title="${escapeHtml(v.hotkey)}">${escapeHtml(shortKey(v.hotkey))}</td>
       <td class="num">${fmtNum(v.stake_tao, 1)}</td>
       <td class="num">${v.validator_trust.toFixed(3)}</td>
-      <td class="num">${v.lag_blocks}</td>
-      <td class="num">${v.weight_targets}</td>
-      <td><span class="badge b-${v.status}">${v.status}</span></td>
-      <td><button style="padding:3px 7px;font-size:11px" onclick="debugValidator(${r.subnet ? r.subnet.netuid : 1}, ${v.uid})">Debug</button></td>
+      <td class="num">${Number(v.lag_blocks)}</td>
+      <td class="num">${Number(v.weight_targets)}</td>
+      <td><span class="badge b-${st}">${st}</span></td>
+      <td><button style="padding:3px 7px;font-size:11px" onclick="debugValidator(${r.subnet ? Number(r.subnet.netuid) : 1}, ${Number(v.uid)})">Debug</button></td>
     </tr>
-  `).join('') || '<tr><td colspan="8" class="muted">No permitted validators.</td></tr>';
+  `;}).join('') || '<tr><td colspan="8" class="muted">No permitted validators.</td></tr>';
 
   document.getElementById('copyTableBody').innerHTML = r.weight_copy_pairs.map(p => `
     <tr>
-      <td class="mono"><b>UID ${p.uid_a}</b> ↔ <b>UID ${p.uid_b}</b></td>
+      <td class="mono"><b>UID ${Number(p.uid_a)}</b> ↔ <b>UID ${Number(p.uid_b)}</b></td>
+      <td><span class="badge ${p.exact_match ? 'b-CRITICAL' : 'b-HIGH'}">${p.exact_match ? 'EXACT CLONE' : 'MIRROR'}</span></td>
       <td class="num" style="color:#fb923c"><b>${p.cosine_similarity.toFixed(4)}</b></td>
       <td class="num">${p.jaccard_overlap.toFixed(2)}</td>
-      <td class="num">${p.shared_targets}</td>
-      <td class="num">${fmtNum(p.stake_a_tao + p.stake_b_tao, 0)} τ</td>
+      <td class="num">${Number(p.shared_targets)}</td>
+      <td class="num">${fmtNum(p.stake_a_tao + p.stake_b_tao, 0)} ${escapeHtml(unit)}</td>
     </tr>
-  `).join('') || '<tr><td colspan="5" class="muted">No weight-copying pairs detected (&ge;0.96 cosine) — either weights are independent or shielded by Commit-Reveal.</td></tr>';
+  `).join('') || '<tr><td colspan="6" class="muted">No non-burn weight-copying pairs detected (&ge;0.96 cosine, &ge;0.50 Jaccard).</td></tr>';
 
-  document.getElementById('minerMeta').textContent = `Showing top ${r.top_miners.length} miners by incentive | ${r.divergence_outliers.length} divergence outlier(s)`;
+  document.getElementById('minerMeta').textContent = `Showing top ${r.top_miners.length} incentive recipients | ${r.divergence_outliers.length} clipping/drift outlier(s)`;
   document.getElementById('minerTableBody').innerHTML = r.top_miners.map(m => `
     <tr>
-      <td class="mono"><b>${m.uid}</b></td>
-      <td class="mono" title="${m.hotkey}">${shortKey(m.hotkey)}</td>
+      <td class="mono"><b>${Number(m.uid)}</b>${m.is_burn_sink ? ' <span class="badge b-MEDIUM">BURN</span>' : ''}</td>
+      <td class="mono" title="${escapeHtml(m.hotkey)}">${escapeHtml(shortKey(m.hotkey))}</td>
       <td class="mono muted">${escapeHtml(m.axon)}</td>
       <td class="num">${m.incentive.toFixed(4)}</td>
+      <td class="num">${(m.unclipped_score ?? m.consensus).toFixed(4)}</td>
       <td class="num">${m.consensus.toFixed(4)}</td>
-      <td class="num">${m.trust.toFixed(4)}</td>
-      <td class="num">${m.emission_tao.toFixed(5)}</td>
+      <td class="num">${m.emission_tao.toFixed(4)}</td>
       <td class="num">${fmtNum(m.stake_tao, 1)}</td>
     </tr>
   `).join('');
@@ -782,10 +810,11 @@ async function runDebugger() {
     const waitHtml = res.blocks_to_wait > 0
       ? `<span class="badge b-HIGH" style="margin-left:8px;">WAIT ${res.blocks_to_wait} BLOCKS (~${res.blocks_to_wait*12}s) → #${res.next_allowed_block}</span>`
       : '';
+    const stStatus = escapeHtml(res.status);
     document.getElementById('dbgResult').innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <span class="badge b-${res.status}" style="font-size:13px;padding:4px 10px;">${res.status}</span>
-        <span class="mono">SN${res.netuid} · ${escapeHtml(res.action)} @ Block #${Number(res.block_number).toLocaleString()}</span>
+        <span class="badge b-${stStatus}" style="font-size:13px;padding:4px 10px;">${stStatus}</span>
+        <span class="mono">SN${Number(res.netuid)} · ${escapeHtml(res.action)} @ Block #${Number(res.block_number).toLocaleString()}</span>
         ${waitHtml}
       </div>
       ${checksHtml}
@@ -793,7 +822,7 @@ async function runDebugger() {
       ${res.suggested_cli ? `<div class="code-box"># Ready-to-run SDK snippet:<br/>${escapeHtml(res.suggested_cli)}</div>` : ''}
     `;
   } catch (err) {
-    document.getElementById('dbgResult').innerHTML = `<div style="color:#f87171">${err.message}</div>`;
+    document.getElementById('dbgResult').innerHTML = `<div style="color:#f87171">${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -807,7 +836,7 @@ async function loadBlocks() {
     updateHead(data.head, data.fallback_note);
     renderBlocksTable();
   } catch (err) {
-    document.getElementById('blocksTableBody').innerHTML = `<tr><td colspan="7" style="color:#f87171">${err.message}</td></tr>`;
+    document.getElementById('blocksTableBody').innerHTML = `<tr><td colspan="7" style="color:#f87171">${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -818,12 +847,12 @@ function renderBlocksTable() {
   document.getElementById('blocksTableBody').innerHTML = rows.map(e => {
     const isSub = e.pallet_name === 'SubtensorModule';
     return `<tr>
-      <td class="mono">#${e.block_number}</td>
-      <td class="mono">${e.extrinsic_index}</td>
+      <td class="mono">#${Number(e.block_number)}</td>
+      <td class="mono">${Number(e.extrinsic_index)}</td>
       <td><span class="badge ${e.signed ? 'b-INFO' : 'b-NEVER_SET'}">${e.signed ? 'SIGNED' : 'INHERENT'}</span></td>
       <td class="mono" style="color:${isSub ? '#38bdf8' : '#cbd5e1'}"><b>${escapeHtml(e.pallet_name)}</b>.${escapeHtml(e.call_name)}</td>
-      <td class="num">${e.netuid !== null && e.netuid !== undefined ? 'SN' + e.netuid : '—'}</td>
-      <td class="mono" title="${e.signer || ''}">${shortKey(e.signer)}</td>
+      <td class="num">${e.netuid !== null && e.netuid !== undefined ? 'SN' + Number(e.netuid) : '—'}</td>
+      <td class="mono" title="${escapeHtml(e.signer || '')}">${escapeHtml(shortKey(e.signer))}</td>
       <td class="mono muted" style="font-size:11.5px;">${escapeHtml(JSON.stringify(e.details || {}))}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="7" class="muted">No matching extrinsics in scanned blocks.</td></tr>';

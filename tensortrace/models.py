@@ -77,7 +77,8 @@ class DynamicSubnet:
     def blocks_until_next_epoch(self) -> int:
         if self.tempo <= 0:
             return 0
-        rem = (self.tempo + 1) - self.blocks_since_last_step
+        # Subtensor v602 epochs step every `tempo` blocks (e.g. SN1 tempo=99: 9,798,749 -> 9,798,848)
+        rem = self.tempo - self.blocks_since_last_step
         return max(0, rem)
 
     def to_dict(self) -> dict[str, Any]:
@@ -165,7 +166,19 @@ class NeuronMetrics:
         return self.stake_rao / RAO_PER_TAO
 
     @property
+    def stake_alpha(self) -> float:
+        return self.stake_rao / RAO_PER_TAO
+
+    @property
+    def stake_unit(self) -> str:
+        return "τ" if self.netuid == 0 else "α"
+
+    @property
     def emission_tao(self) -> float:
+        return self.emission_rao / RAO_PER_TAO
+
+    @property
+    def emission_alpha(self) -> float:
         return self.emission_rao / RAO_PER_TAO
 
     def to_dict(self, include_vectors: bool = False) -> dict[str, Any]:
@@ -178,9 +191,12 @@ class NeuronMetrics:
             "validator_permit": self.validator_permit,
             "stake_rao": self.stake_rao,
             "stake_tao": round(self.stake_tao, 4),
+            "stake_alpha": round(self.stake_alpha, 4),
+            "stake_unit": self.stake_unit,
             "rank": round(self.rank, 6),
             "emission_rao": self.emission_rao,
             "emission_tao": round(self.emission_tao, 6),
+            "emission_alpha": round(self.emission_alpha, 6),
             "incentive": round(self.incentive, 6),
             "consensus": round(self.consensus, 6),
             "trust": round(self.trust, 6),
@@ -245,6 +261,8 @@ class WeightCopyPair:
     shared_targets: int
     stake_a_tao: float
     stake_b_tao: float
+    raw_cosine_similarity: float = 0.0
+    exact_match: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -276,6 +294,10 @@ class SubnetReport:
     findings: list[DiagnosticFinding]
     validators: list[dict[str, Any]]
     top_miners: list[dict[str, Any]]
+    stake_unit: str = "α"
+    total_stake_tao_equiv: float = 0.0
+    burn_uids: list[int] = field(default_factory=list)
+    burn_weight_share: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -288,7 +310,12 @@ class SubnetReport:
             "active_neurons": self.active_neurons,
             "validator_count": self.validator_count,
             "miner_count": self.miner_count,
+            "stake_unit": self.stake_unit,
             "total_stake_tao": round(self.total_stake_tao, 4),
+            "total_stake_alpha": round(self.total_stake_tao, 4),
+            "total_stake_tao_equiv": round(self.total_stake_tao_equiv, 4),
+            "burn_uids": self.burn_uids,
+            "burn_weight_share": round(self.burn_weight_share, 4),
             "nakamoto_33": self.nakamoto_33,
             "nakamoto_51": self.nakamoto_51,
             "stake_hhi": round(self.stake_hhi, 4),

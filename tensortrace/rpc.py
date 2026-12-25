@@ -10,13 +10,16 @@ Supports:
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import socket
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from .models import (
     BlockExtrinsic,
@@ -48,6 +51,35 @@ class SubtensorRPCError(RuntimeError):
     """Raised when a Subtensor JSON-RPC call fails."""
 
 
+def validate_rpc_endpoint(url: str, allow_private: bool = True) -> str:
+    """Validate an HTTP(S) JSON-RPC endpoint URL, optionally blocking private/loopback SSRF targets."""
+    cleaned = url.strip()
+    parsed = urlparse(cleaned)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"Invalid RPC endpoint URL '{url}': must be an http:// or https:// URL.")
+    if not allow_private:
+        host = parsed.hostname.lower()
+        if host in ("localhost", "localhost.localdomain") or host.endswith(".internal"):
+            raise ValueError(f"Blocked non-public RPC host '{host}'.")
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+        except socket.gaierror as exc:
+            raise ValueError(f"Cannot resolve RPC host '{host}': {exc}") from exc
+        for info in infos:
+            addr_str = info[4][0].split("%", 1)[0]
+            ip = ipaddress.ip_address(addr_str)
+            if (
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            ):
+                raise ValueError(f"Blocked non-public RPC address '{ip}' for host '{host}'.")
+    return cleaned
+
+
 class SubtensorClient:
     """Direct HTTP JSON-RPC client for Bittensor Subtensor with SCALE decoding."""
 
@@ -57,14 +89,19 @@ class SubtensorClient:
         endpoint: str | None = None,
         timeout: float = 20.0,
         retries: int = 2,
+        allow_private_endpoint: bool = True,
     ) -> None:
-        self.network = network.lower()
+        raw_network = network.strip()
+        net_lower = raw_network.lower()
         if endpoint:
-            self.endpoint = endpoint
-        elif self.network in NETWORK_ENDPOINTS:
-            self.endpoint = NETWORK_ENDPOINTS[self.network]
-        elif self.network.startswith(("http://", "https://")):
-            self.endpoint = network
+            self.endpoint = validate_rpc_endpoint(endpoint, allow_private=allow_private_endpoint)
+            self.network = net_lower
+        elif net_lower in NETWORK_ENDPOINTS:
+            self.endpoint = NETWORK_ENDPOINTS[net_lower]
+            self.network = net_lower
+        elif net_lower.startswith(("http://", "https://")):
+            # Preserve path/query case in custom RPC URLs (e.g. API key paths)
+            self.endpoint = validate_rpc_endpoint(raw_network, allow_private=allow_private_endpoint)
             self.network = "custom"
         else:
             raise ValueError(

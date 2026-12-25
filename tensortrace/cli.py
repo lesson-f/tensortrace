@@ -93,6 +93,12 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 
     _print_header(head.to_dict(), note)
     sn_name = subnet.name if subnet else f"Subnet {args.netuid}"
+    unit = report.stake_unit
+    equiv_note = (
+        f" (~{report.total_stake_tao_equiv:,.1f} τ spot)"
+        if unit == "α" and report.total_stake_tao_equiv > 0
+        else ""
+    )
     print(
         f"SUBNET {args.netuid} ({sn_name})  |  HEALTH SCORE: {report.health_score}/100 "
         f"(Grade {report.risk_grade})"
@@ -100,7 +106,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     print(
         f"Neurons: {report.total_neurons} ({report.active_neurons} active) | "
         f"Validators: {report.validator_count} | Miners: {report.miner_count} | "
-        f"Total Stake: {report.total_stake_tao:,.2f} TAO"
+        f"Total Stake: {report.total_stake_tao:,.2f} {unit}{equiv_note}"
     )
     print(
         f"Decentralization: Nakamoto-33={report.nakamoto_33}, Nakamoto-51={report.nakamoto_51}, "
@@ -124,16 +130,18 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
         print(f"             Fix: {f.remediation}")
 
     if report.weight_copy_pairs:
-        print("\n--- WEIGHT-COPYING / HIGH-SIMILARITY PAIRS ---")
+        print("\n--- WEIGHT-COPYING / HIGH-SIMILARITY PAIRS (DE-BURNED MINER VECTORS) ---")
         for p in report.weight_copy_pairs[:8]:
+            tag = "EXACT" if p.exact_match else "MIRROR"
             print(
-                f"  UID {p.uid_a:>3} <-> UID {p.uid_b:<3} | cos={p.cosine_similarity:.4f} "
+                f"  UID {p.uid_a:>3} <-> UID {p.uid_b:<3} [{tag:<6}] | cos={p.cosine_similarity:.4f} "
                 f"| jaccard={p.jaccard_overlap:.2f} | shared={p.shared_targets} "
-                f"| stakes=({p.stake_a_tao:,.0f}, {p.stake_b_tao:,.0f} TAO)"
+                f"| stakes=({p.stake_a_tao:,.0f}, {p.stake_b_tao:,.0f} {unit})"
             )
 
     print("\n--- TOP VALIDATORS ---")
-    print(f"{'UID':>4}  {'Hotkey':<16}  {'Stake (TAO)':>13}  {'Share':>6}  {'VTrust':>7}  {'Lag':>6}  {'Wts':>4}  {'Status'}")
+    stake_hdr = f"Stake ({unit})"
+    print(f"{'UID':>4}  {'Hotkey':<16}  {stake_hdr:>13}  {'Share':>6}  {'VTrust':>7}  {'Lag':>6}  {'Wts':>4}  {'Status'}")
     for v in report.validators[:10]:
         print(
             f"{v['uid']:>4}  {v['hotkey'][:14]+'..':<16}  {v['stake_tao']:>13,.2f}  "

@@ -72,7 +72,7 @@
       "alpha_out": 2618259.5462,
       "spot_price_tao": 0.004928,
       "tao_emission_per_block": 0.000669,
-      "blocks_until_next_epoch": 85
+      "blocks_until_next_epoch": 84
     },
     {
       "netuid": 2,
@@ -103,7 +103,7 @@
       "alpha_out": 3900869.5549,
       "spot_price_tao": 0.002933,
       "tao_emission_per_block": 0.00018,
-      "blocks_until_next_epoch": 182
+      "blocks_until_next_epoch": 181
     },
     {
       "netuid": 3,
@@ -134,7 +134,7 @@
       "alpha_out": 3676020.4756,
       "spot_price_tao": 0.01998,
       "tao_emission_per_block": 0.002647,
-      "blocks_until_next_epoch": 181
+      "blocks_until_next_epoch": 180
     },
     {
       "netuid": 4,
@@ -165,7 +165,7 @@
       "alpha_out": 4210655.815,
       "spot_price_tao": 0.045628,
       "tao_emission_per_block": 0.005899,
-      "blocks_until_next_epoch": 180
+      "blocks_until_next_epoch": 179
     },
     {
       "netuid": 5,
@@ -196,7 +196,7 @@
       "alpha_out": 3686940.2406,
       "spot_price_tao": 0.011572,
       "tao_emission_per_block": 0.001596,
-      "blocks_until_next_epoch": 179
+      "blocks_until_next_epoch": 178
     },
     {
       "netuid": 6,
@@ -227,7 +227,7 @@
       "alpha_out": 2949558.4064,
       "spot_price_tao": 0.001927,
       "tao_emission_per_block": 3.7e-05,
-      "blocks_until_next_epoch": 178
+      "blocks_until_next_epoch": 177
     },
     {
       "netuid": 7,
@@ -258,7 +258,7 @@
       "alpha_out": 143677.6116,
       "spot_price_tao": 0.002336,
       "tao_emission_per_block": 3.9e-05,
-      "blocks_until_next_epoch": 309
+      "blocks_until_next_epoch": 308
     },
     {
       "netuid": 8,
@@ -289,7 +289,7 @@
       "alpha_out": 4328908.8455,
       "spot_price_tao": 0.037634,
       "tao_emission_per_block": 0.004969,
-      "blocks_until_next_epoch": 176
+      "blocks_until_next_epoch": 175
     },
     {
       "netuid": 9,
@@ -320,7 +320,7 @@
       "alpha_out": 4616186.5994,
       "spot_price_tao": 0.023917,
       "tao_emission_per_block": 0.003146,
-      "blocks_until_next_epoch": 175
+      "blocks_until_next_epoch": 174
     },
     {
       "netuid": 10,
@@ -351,7 +351,7 @@
       "alpha_out": 3115328.5818,
       "spot_price_tao": 0.003258,
       "tao_emission_per_block": 0.000206,
-      "blocks_until_next_epoch": 174
+      "blocks_until_next_epoch": 173
     },
     {
       "netuid": 11,
@@ -382,7 +382,7 @@
       "alpha_out": 4269009.5598,
       "spot_price_tao": 0.009517,
       "tao_emission_per_block": 0.001286,
-      "blocks_until_next_epoch": 173
+      "blocks_until_next_epoch": 172
     },
     {
       "netuid": 12,
@@ -413,7 +413,7 @@
       "alpha_out": 2869450.6025,
       "spot_price_tao": 0.002027,
       "tao_emission_per_block": 3.8e-05,
-      "blocks_until_next_epoch": 172
+      "blocks_until_next_epoch": 171
     },
     {
       "netuid": 13,
@@ -444,7 +444,7 @@
       "alpha_out": 2908061.6812,
       "spot_price_tao": 0.004,
       "tao_emission_per_block": 0.000536,
-      "blocks_until_next_epoch": 171
+      "blocks_until_next_epoch": 170
     },
     {
       "netuid": 14,
@@ -475,7 +475,7 @@
       "alpha_out": 2577429.453,
       "spot_price_tao": 0.004242,
       "tao_emission_per_block": 0.000571,
-      "blocks_until_next_epoch": 170
+      "blocks_until_next_epoch": 169
     },
     {
       "netuid": 15,
@@ -506,7 +506,7 @@
       "alpha_out": 1932156.1061,
       "spot_price_tao": 0.011896,
       "tao_emission_per_block": 0.003108,
-      "blocks_until_next_epoch": 169
+      "blocks_until_next_epoch": 168
     },
     {
       "netuid": 16,
@@ -537,7 +537,7 @@
       "alpha_out": 282813.8849,
       "spot_price_tao": 0.000606,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 164
+      "blocks_until_next_epoch": 163
     },
     {
       "netuid": 17,
@@ -568,7 +568,7 @@
       "alpha_out": 3349063.8441,
       "spot_price_tao": 0.00561,
       "tao_emission_per_block": 0.000747,
-      "blocks_until_next_epoch": 167
+      "blocks_until_next_epoch": 166
     },
     {
       "netuid": 18,
@@ -599,7 +599,7 @@
       "alpha_out": 3264563.5638,
       "spot_price_tao": 0.002518,
       "tao_emission_per_block": 0.000107,
-      "blocks_until_next_epoch": 650
+      "blocks_until_next_epoch": 649
     },
     {
       "netuid": 19,
@@ -630,7 +630,7 @@
       "alpha_out": 2849118.1226,
       "spot_price_tao": 0.006989,
       "tao_emission_per_block": 0.000932,
-      "blocks_until_next_epoch": 3766
+      "blocks_until_next_epoch": 3765
     },
     {
       "netuid": 20,
@@ -661,7 +661,7 @@
       "alpha_out": 3143288.158,
       "spot_price_tao": 0.001472,
       "tao_emission_per_block": 1.3e-05,
-      "blocks_until_next_epoch": 165
+      "blocks_until_next_epoch": 164
     },
     {
       "netuid": 21,
@@ -692,7 +692,7 @@
       "alpha_out": 3848684.5465,
       "spot_price_tao": 0.002052,
       "tao_emission_per_block": 4.7e-05,
-      "blocks_until_next_epoch": 163
+      "blocks_until_next_epoch": 162
     },
     {
       "netuid": 22,
@@ -723,7 +723,7 @@
       "alpha_out": 4414383.6074,
       "spot_price_tao": 0.002847,
       "tao_emission_per_block": 0.000145,
-      "blocks_until_next_epoch": 162
+      "blocks_until_next_epoch": 161
     },
     {
       "netuid": 23,
@@ -754,7 +754,7 @@
       "alpha_out": 4741932.2622,
       "spot_price_tao": 0.003298,
       "tao_emission_per_block": 0.000256,
-      "blocks_until_next_epoch": 161
+      "blocks_until_next_epoch": 160
     },
     {
       "netuid": 24,
@@ -785,7 +785,7 @@
       "alpha_out": 5191476.8975,
       "spot_price_tao": 0.009217,
       "tao_emission_per_block": 0.001247,
-      "blocks_until_next_epoch": 160
+      "blocks_until_next_epoch": 159
     },
     {
       "netuid": 25,
@@ -816,7 +816,7 @@
       "alpha_out": 3612322.6683,
       "spot_price_tao": 0.002775,
       "tao_emission_per_block": 0.000154,
-      "blocks_until_next_epoch": 159
+      "blocks_until_next_epoch": 158
     },
     {
       "netuid": 26,
@@ -847,7 +847,7 @@
       "alpha_out": 285666.4841,
       "spot_price_tao": 0.011542,
       "tao_emission_per_block": 0.0065,
-      "blocks_until_next_epoch": 268
+      "blocks_until_next_epoch": 267
     },
     {
       "netuid": 27,
@@ -878,7 +878,7 @@
       "alpha_out": 3654934.9356,
       "spot_price_tao": 0.001685,
       "tao_emission_per_block": 2.2e-05,
-      "blocks_until_next_epoch": 157
+      "blocks_until_next_epoch": 156
     },
     {
       "netuid": 28,
@@ -909,7 +909,7 @@
       "alpha_out": 5611922.373,
       "spot_price_tao": 0.01687,
       "tao_emission_per_block": 0.002215,
-      "blocks_until_next_epoch": 156
+      "blocks_until_next_epoch": 155
     },
     {
       "netuid": 29,
@@ -940,7 +940,7 @@
       "alpha_out": 2813529.2147,
       "spot_price_tao": 0.001645,
       "tao_emission_per_block": 2e-05,
-      "blocks_until_next_epoch": 155
+      "blocks_until_next_epoch": 154
     },
     {
       "netuid": 30,
@@ -971,7 +971,7 @@
       "alpha_out": 3928726.9591,
       "spot_price_tao": 0.002859,
       "tao_emission_per_block": 0.000167,
-      "blocks_until_next_epoch": 154
+      "blocks_until_next_epoch": 153
     },
     {
       "netuid": 31,
@@ -1002,7 +1002,7 @@
       "alpha_out": 2367953.4869,
       "spot_price_tao": 0.003435,
       "tao_emission_per_block": 0.000323,
-      "blocks_until_next_epoch": 153
+      "blocks_until_next_epoch": 152
     },
     {
       "netuid": 32,
@@ -1033,7 +1033,7 @@
       "alpha_out": 3841891.7099,
       "spot_price_tao": 0.002179,
       "tao_emission_per_block": 5.8e-05,
-      "blocks_until_next_epoch": 152
+      "blocks_until_next_epoch": 151
     },
     {
       "netuid": 33,
@@ -1064,7 +1064,7 @@
       "alpha_out": 2069133.0342,
       "spot_price_tao": 0.002948,
       "tao_emission_per_block": 0.000175,
-      "blocks_until_next_epoch": 151
+      "blocks_until_next_epoch": 150
     },
     {
       "netuid": 34,
@@ -1095,7 +1095,7 @@
       "alpha_out": 3202899.5128,
       "spot_price_tao": 0.01025,
       "tao_emission_per_block": 0.001427,
-      "blocks_until_next_epoch": 150
+      "blocks_until_next_epoch": 149
     },
     {
       "netuid": 35,
@@ -1126,7 +1126,7 @@
       "alpha_out": 308963.3849,
       "spot_price_tao": 0.01874,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 283
+      "blocks_until_next_epoch": 282
     },
     {
       "netuid": 36,
@@ -1157,7 +1157,7 @@
       "alpha_out": 367709.7816,
       "spot_price_tao": 0.007428,
       "tao_emission_per_block": 0.002987,
-      "blocks_until_next_epoch": 120
+      "blocks_until_next_epoch": 119
     },
     {
       "netuid": 37,
@@ -1188,7 +1188,7 @@
       "alpha_out": 3892285.6057,
       "spot_price_tao": 0.002306,
       "tao_emission_per_block": 7.4e-05,
-      "blocks_until_next_epoch": 147
+      "blocks_until_next_epoch": 146
     },
     {
       "netuid": 38,
@@ -1219,7 +1219,7 @@
       "alpha_out": 1913299.2541,
       "spot_price_tao": 0.003393,
       "tao_emission_per_block": 0.000314,
-      "blocks_until_next_epoch": 581
+      "blocks_until_next_epoch": 580
     },
     {
       "netuid": 39,
@@ -1250,7 +1250,7 @@
       "alpha_out": 4560372.6905,
       "spot_price_tao": 0.008846,
       "tao_emission_per_block": 0.001175,
-      "blocks_until_next_epoch": 145
+      "blocks_until_next_epoch": 144
     },
     {
       "netuid": 40,
@@ -1281,7 +1281,7 @@
       "alpha_out": 797933.3011,
       "spot_price_tao": 0.001148,
       "tao_emission_per_block": 5e-06,
-      "blocks_until_next_epoch": 144
+      "blocks_until_next_epoch": 143
     },
     {
       "netuid": 41,
@@ -1312,7 +1312,7 @@
       "alpha_out": 4350568.1808,
       "spot_price_tao": 0.0071,
       "tao_emission_per_block": 0.000976,
-      "blocks_until_next_epoch": 143
+      "blocks_until_next_epoch": 142
     },
     {
       "netuid": 42,
@@ -1343,7 +1343,7 @@
       "alpha_out": 3172501.8924,
       "spot_price_tao": 0.002105,
       "tao_emission_per_block": 5.2e-05,
-      "blocks_until_next_epoch": 142
+      "blocks_until_next_epoch": 141
     },
     {
       "netuid": 43,
@@ -1374,7 +1374,7 @@
       "alpha_out": 2768595.851,
       "spot_price_tao": 0.002433,
       "tao_emission_per_block": 6.9e-05,
-      "blocks_until_next_epoch": 141
+      "blocks_until_next_epoch": 140
     },
     {
       "netuid": 44,
@@ -1405,7 +1405,7 @@
       "alpha_out": 4492885.4093,
       "spot_price_tao": 0.024523,
       "tao_emission_per_block": 0.003273,
-      "blocks_until_next_epoch": 140
+      "blocks_until_next_epoch": 139
     },
     {
       "netuid": 45,
@@ -1436,7 +1436,7 @@
       "alpha_out": 3211666.7616,
       "spot_price_tao": 0.001561,
       "tao_emission_per_block": 1.6e-05,
-      "blocks_until_next_epoch": 139
+      "blocks_until_next_epoch": 138
     },
     {
       "netuid": 46,
@@ -1467,7 +1467,7 @@
       "alpha_out": 3232373.2503,
       "spot_price_tao": 0.001908,
       "tao_emission_per_block": 3.6e-05,
-      "blocks_until_next_epoch": 138
+      "blocks_until_next_epoch": 137
     },
     {
       "netuid": 47,
@@ -1498,7 +1498,7 @@
       "alpha_out": 288176.0486,
       "spot_price_tao": 0.002341,
       "tao_emission_per_block": 5.7e-05,
-      "blocks_until_next_epoch": 270
+      "blocks_until_next_epoch": 269
     },
     {
       "netuid": 48,
@@ -1529,7 +1529,7 @@
       "alpha_out": 4669595.7117,
       "spot_price_tao": 0.007451,
       "tao_emission_per_block": 0.001011,
-      "blocks_until_next_epoch": 136
+      "blocks_until_next_epoch": 135
     },
     {
       "netuid": 49,
@@ -1560,7 +1560,7 @@
       "alpha_out": 1995656.8871,
       "spot_price_tao": 0.001137,
       "tao_emission_per_block": 5e-06,
-      "blocks_until_next_epoch": 135
+      "blocks_until_next_epoch": 134
     },
     {
       "netuid": 50,
@@ -1591,7 +1591,7 @@
       "alpha_out": 3877265.0992,
       "spot_price_tao": 0.004082,
       "tao_emission_per_block": 0.000569,
-      "blocks_until_next_epoch": 134
+      "blocks_until_next_epoch": 133
     },
     {
       "netuid": 51,
@@ -1622,7 +1622,7 @@
       "alpha_out": 5046838.3943,
       "spot_price_tao": 0.112163,
       "tao_emission_per_block": 0.015082,
-      "blocks_until_next_epoch": 133
+      "blocks_until_next_epoch": 132
     },
     {
       "netuid": 52,
@@ -1653,7 +1653,7 @@
       "alpha_out": 3690480.5575,
       "spot_price_tao": 0.005525,
       "tao_emission_per_block": 0.000746,
-      "blocks_until_next_epoch": 132
+      "blocks_until_next_epoch": 131
     },
     {
       "netuid": 53,
@@ -1684,7 +1684,7 @@
       "alpha_out": 5603671.5953,
       "spot_price_tao": 0.033113,
       "tao_emission_per_block": 0.0044,
-      "blocks_until_next_epoch": 131
+      "blocks_until_next_epoch": 130
     },
     {
       "netuid": 54,
@@ -1715,7 +1715,7 @@
       "alpha_out": 4379696.7673,
       "spot_price_tao": 0.003264,
       "tao_emission_per_block": 0.000299,
-      "blocks_until_next_epoch": 130
+      "blocks_until_next_epoch": 129
     },
     {
       "netuid": 55,
@@ -1746,7 +1746,7 @@
       "alpha_out": 2656299.4055,
       "spot_price_tao": 0.001275,
       "tao_emission_per_block": 8e-06,
-      "blocks_until_next_epoch": 129
+      "blocks_until_next_epoch": 128
     },
     {
       "netuid": 56,
@@ -1777,7 +1777,7 @@
       "alpha_out": 3572061.7509,
       "spot_price_tao": 0.014518,
       "tao_emission_per_block": 0.001928,
-      "blocks_until_next_epoch": 128
+      "blocks_until_next_epoch": 127
     },
     {
       "netuid": 57,
@@ -1808,7 +1808,7 @@
       "alpha_out": 163091.4539,
       "spot_price_tao": 0.004846,
       "tao_emission_per_block": 0.000379,
-      "blocks_until_next_epoch": 259
+      "blocks_until_next_epoch": 258
     },
     {
       "netuid": 58,
@@ -1839,7 +1839,7 @@
       "alpha_out": 1256961.1395,
       "spot_price_tao": 0.009292,
       "tao_emission_per_block": 0.003754,
-      "blocks_until_next_epoch": 276
+      "blocks_until_next_epoch": 275
     },
     {
       "netuid": 59,
@@ -1870,7 +1870,7 @@
       "alpha_out": 416201.1948,
       "spot_price_tao": 0.002996,
       "tao_emission_per_block": 0.0002,
-      "blocks_until_next_epoch": 349
+      "blocks_until_next_epoch": 348
     },
     {
       "netuid": 60,
@@ -1901,7 +1901,7 @@
       "alpha_out": 3967018.8174,
       "spot_price_tao": 0.002057,
       "tao_emission_per_block": 3.9e-05,
-      "blocks_until_next_epoch": 124
+      "blocks_until_next_epoch": 123
     },
     {
       "netuid": 61,
@@ -1932,7 +1932,7 @@
       "alpha_out": 4660699.5824,
       "spot_price_tao": 0.004057,
       "tao_emission_per_block": 0.000538,
-      "blocks_until_next_epoch": 123
+      "blocks_until_next_epoch": 122
     },
     {
       "netuid": 62,
@@ -1963,7 +1963,7 @@
       "alpha_out": 2456009.1585,
       "spot_price_tao": 0.005995,
       "tao_emission_per_block": 0.000853,
-      "blocks_until_next_epoch": 122
+      "blocks_until_next_epoch": 121
     },
     {
       "netuid": 63,
@@ -1994,7 +1994,7 @@
       "alpha_out": 3682020.154,
       "spot_price_tao": 0.003251,
       "tao_emission_per_block": 0.000268,
-      "blocks_until_next_epoch": 121
+      "blocks_until_next_epoch": 120
     },
     {
       "netuid": 64,
@@ -2025,7 +2025,7 @@
       "alpha_out": 3795752.8796,
       "spot_price_tao": 0.056376,
       "tao_emission_per_block": 0.007305,
-      "blocks_until_next_epoch": 120
+      "blocks_until_next_epoch": 119
     },
     {
       "netuid": 65,
@@ -2056,7 +2056,7 @@
       "alpha_out": 3390217.2389,
       "spot_price_tao": 0.001411,
       "tao_emission_per_block": 1e-05,
-      "blocks_until_next_epoch": 119
+      "blocks_until_next_epoch": 118
     },
     {
       "netuid": 66,
@@ -2087,7 +2087,7 @@
       "alpha_out": 4849660.445,
       "spot_price_tao": 0.005386,
       "tao_emission_per_block": 0.000742,
-      "blocks_until_next_epoch": 118
+      "blocks_until_next_epoch": 117
     },
     {
       "netuid": 67,
@@ -2118,7 +2118,7 @@
       "alpha_out": 1356002.6855,
       "spot_price_tao": 0.002231,
       "tao_emission_per_block": 6.4e-05,
-      "blocks_until_next_epoch": 117
+      "blocks_until_next_epoch": 116
     },
     {
       "netuid": 68,
@@ -2149,7 +2149,7 @@
       "alpha_out": 4068975.0806,
       "spot_price_tao": 0.014219,
       "tao_emission_per_block": 0.001948,
-      "blocks_until_next_epoch": 116
+      "blocks_until_next_epoch": 115
     },
     {
       "netuid": 69,
@@ -2180,7 +2180,7 @@
       "alpha_out": 1813475.9786,
       "spot_price_tao": 0.003921,
       "tao_emission_per_block": 0.000519,
-      "blocks_until_next_epoch": 115
+      "blocks_until_next_epoch": 114
     },
     {
       "netuid": 70,
@@ -2211,7 +2211,7 @@
       "alpha_out": 328870.7932,
       "spot_price_tao": 0.002169,
       "tao_emission_per_block": 4e-05,
-      "blocks_until_next_epoch": 350
+      "blocks_until_next_epoch": 349
     },
     {
       "netuid": 71,
@@ -2242,7 +2242,7 @@
       "alpha_out": 4455595.6179,
       "spot_price_tao": 0.0016,
       "tao_emission_per_block": 1.9e-05,
-      "blocks_until_next_epoch": 113
+      "blocks_until_next_epoch": 112
     },
     {
       "netuid": 72,
@@ -2273,7 +2273,7 @@
       "alpha_out": 2752999.9717,
       "spot_price_tao": 0.001597,
       "tao_emission_per_block": 1.8e-05,
-      "blocks_until_next_epoch": 112
+      "blocks_until_next_epoch": 111
     },
     {
       "netuid": 73,
@@ -2304,7 +2304,7 @@
       "alpha_out": 3389615.8531,
       "spot_price_tao": 0.00167,
       "tao_emission_per_block": 2.1e-05,
-      "blocks_until_next_epoch": 111
+      "blocks_until_next_epoch": 110
     },
     {
       "netuid": 74,
@@ -2335,7 +2335,7 @@
       "alpha_out": 4270819.4907,
       "spot_price_tao": 0.005836,
       "tao_emission_per_block": 0.000912,
-      "blocks_until_next_epoch": 110
+      "blocks_until_next_epoch": 109
     },
     {
       "netuid": 75,
@@ -2366,7 +2366,7 @@
       "alpha_out": 4331384.8798,
       "spot_price_tao": 0.015826,
       "tao_emission_per_block": 0.002223,
-      "blocks_until_next_epoch": 109
+      "blocks_until_next_epoch": 108
     },
     {
       "netuid": 76,
@@ -2397,7 +2397,7 @@
       "alpha_out": 634407.6299,
       "spot_price_tao": 0.002198,
       "tao_emission_per_block": 5.9e-05,
-      "blocks_until_next_epoch": 245
+      "blocks_until_next_epoch": 244
     },
     {
       "netuid": 77,
@@ -2428,7 +2428,7 @@
       "alpha_out": 3665648.1396,
       "spot_price_tao": 0.003509,
       "tao_emission_per_block": 0.000378,
-      "blocks_until_next_epoch": 107
+      "blocks_until_next_epoch": 106
     },
     {
       "netuid": 78,
@@ -2459,7 +2459,7 @@
       "alpha_out": 173029.9082,
       "spot_price_tao": 0.003045,
       "tao_emission_per_block": 0.000108,
-      "blocks_until_next_epoch": 243
+      "blocks_until_next_epoch": 242
     },
     {
       "netuid": 79,
@@ -2490,7 +2490,7 @@
       "alpha_out": 3301743.4167,
       "spot_price_tao": 0.002704,
       "tao_emission_per_block": 0.000137,
-      "blocks_until_next_epoch": 105
+      "blocks_until_next_epoch": 104
     },
     {
       "netuid": 80,
@@ -2521,7 +2521,7 @@
       "alpha_out": 2672918.6393,
       "spot_price_tao": 0.010634,
       "tao_emission_per_block": 0.00262,
-      "blocks_until_next_epoch": 104
+      "blocks_until_next_epoch": 103
     },
     {
       "netuid": 81,
@@ -2552,7 +2552,7 @@
       "alpha_out": 3056093.9677,
       "spot_price_tao": 0.004802,
       "tao_emission_per_block": 0.000694,
-      "blocks_until_next_epoch": 103
+      "blocks_until_next_epoch": 102
     },
     {
       "netuid": 82,
@@ -2583,7 +2583,7 @@
       "alpha_out": 550506.9835,
       "spot_price_tao": 0.009206,
       "tao_emission_per_block": 0.00462,
-      "blocks_until_next_epoch": 95
+      "blocks_until_next_epoch": 94
     },
     {
       "netuid": 83,
@@ -2614,7 +2614,7 @@
       "alpha_out": 3270894.4127,
       "spot_price_tao": 0.005426,
       "tao_emission_per_block": 0.001002,
-      "blocks_until_next_epoch": 101
+      "blocks_until_next_epoch": 100
     },
     {
       "netuid": 84,
@@ -2645,7 +2645,7 @@
       "alpha_out": 253205.1304,
       "spot_price_tao": 0.012007,
       "tao_emission_per_block": 0.006662,
-      "blocks_until_next_epoch": 236
+      "blocks_until_next_epoch": 235
     },
     {
       "netuid": 85,
@@ -2676,7 +2676,7 @@
       "alpha_out": 2541907.7393,
       "spot_price_tao": 0.002753,
       "tao_emission_per_block": 0.000144,
-      "blocks_until_next_epoch": 99
+      "blocks_until_next_epoch": 98
     },
     {
       "netuid": 86,
@@ -2707,7 +2707,7 @@
       "alpha_out": 501139.2186,
       "spot_price_tao": 0.003844,
       "tao_emission_per_block": 0.000449,
-      "blocks_until_next_epoch": 230
+      "blocks_until_next_epoch": 229
     },
     {
       "netuid": 87,
@@ -2738,7 +2738,7 @@
       "alpha_out": 2400445.565,
       "spot_price_tao": 0.002583,
       "tao_emission_per_block": 0.000104,
-      "blocks_until_next_epoch": 97
+      "blocks_until_next_epoch": 96
     },
     {
       "netuid": 88,
@@ -2769,7 +2769,7 @@
       "alpha_out": 3537155.2533,
       "spot_price_tao": 0.002121,
       "tao_emission_per_block": 5.2e-05,
-      "blocks_until_next_epoch": 96
+      "blocks_until_next_epoch": 95
     },
     {
       "netuid": 89,
@@ -2800,7 +2800,7 @@
       "alpha_out": 3363365.5016,
       "spot_price_tao": 0.002548,
       "tao_emission_per_block": 0.000108,
-      "blocks_until_next_epoch": 96
+      "blocks_until_next_epoch": 95
     },
     {
       "netuid": 90,
@@ -2831,7 +2831,7 @@
       "alpha_out": 779596.3585,
       "spot_price_tao": 0.008606,
       "tao_emission_per_block": 0.003674,
-      "blocks_until_next_epoch": 257
+      "blocks_until_next_epoch": 256
     },
     {
       "netuid": 91,
@@ -2862,7 +2862,7 @@
       "alpha_out": 1500975.5583,
       "spot_price_tao": 0.002496,
       "tao_emission_per_block": 8.1e-05,
-      "blocks_until_next_epoch": 93
+      "blocks_until_next_epoch": 92
     },
     {
       "netuid": 92,
@@ -2893,7 +2893,7 @@
       "alpha_out": 573131.8225,
       "spot_price_tao": 0.017202,
       "tao_emission_per_block": 0.009148,
-      "blocks_until_next_epoch": 125
+      "blocks_until_next_epoch": 124
     },
     {
       "netuid": 93,
@@ -2924,7 +2924,7 @@
       "alpha_out": 4276528.7898,
       "spot_price_tao": 0.012706,
       "tao_emission_per_block": 0.001903,
-      "blocks_until_next_epoch": 91
+      "blocks_until_next_epoch": 90
     },
     {
       "netuid": 94,
@@ -2955,7 +2955,7 @@
       "alpha_out": 2580905.339,
       "spot_price_tao": 0.003637,
       "tao_emission_per_block": 0.000329,
-      "blocks_until_next_epoch": 90
+      "blocks_until_next_epoch": 89
     },
     {
       "netuid": 95,
@@ -2986,7 +2986,7 @@
       "alpha_out": 2854918.1982,
       "spot_price_tao": 0.00754,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 89
+      "blocks_until_next_epoch": 88
     },
     {
       "netuid": 96,
@@ -3017,7 +3017,7 @@
       "alpha_out": 1021854.8392,
       "spot_price_tao": 0.001418,
       "tao_emission_per_block": 1.1e-05,
-      "blocks_until_next_epoch": 88
+      "blocks_until_next_epoch": 87
     },
     {
       "netuid": 97,
@@ -3048,7 +3048,7 @@
       "alpha_out": 1618461.5869,
       "spot_price_tao": 0.010425,
       "tao_emission_per_block": 0.002959,
-      "blocks_until_next_epoch": 87
+      "blocks_until_next_epoch": 86
     },
     {
       "netuid": 98,
@@ -3079,7 +3079,7 @@
       "alpha_out": 2838964.8547,
       "spot_price_tao": 0.001314,
       "tao_emission_per_block": 8e-06,
-      "blocks_until_next_epoch": 86
+      "blocks_until_next_epoch": 85
     },
     {
       "netuid": 99,
@@ -3110,7 +3110,7 @@
       "alpha_out": 315553.1729,
       "spot_price_tao": 0.009072,
       "tao_emission_per_block": 0.004256,
-      "blocks_until_next_epoch": 78
+      "blocks_until_next_epoch": 77
     },
     {
       "netuid": 100,
@@ -3141,7 +3141,7 @@
       "alpha_out": 2363760.0164,
       "spot_price_tao": 0.001932,
       "tao_emission_per_block": 3.7e-05,
-      "blocks_until_next_epoch": 84
+      "blocks_until_next_epoch": 83
     },
     {
       "netuid": 101,
@@ -3172,7 +3172,7 @@
       "alpha_out": 2974622.2323,
       "spot_price_tao": 0.002815,
       "tao_emission_per_block": 0.000159,
-      "blocks_until_next_epoch": 83
+      "blocks_until_next_epoch": 82
     },
     {
       "netuid": 102,
@@ -3203,7 +3203,7 @@
       "alpha_out": 1241671.3586,
       "spot_price_tao": 0.002158,
       "tao_emission_per_block": 4.5e-05,
-      "blocks_until_next_epoch": 82
+      "blocks_until_next_epoch": 81
     },
     {
       "netuid": 103,
@@ -3234,7 +3234,7 @@
       "alpha_out": 349945.9547,
       "spot_price_tao": 0.001168,
       "tao_emission_per_block": 4e-06,
-      "blocks_until_next_epoch": 84
+      "blocks_until_next_epoch": 83
     },
     {
       "netuid": 104,
@@ -3265,7 +3265,7 @@
       "alpha_out": 3628655.0048,
       "spot_price_tao": 0.003913,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 80
+      "blocks_until_next_epoch": 79
     },
     {
       "netuid": 105,
@@ -3296,7 +3296,7 @@
       "alpha_out": 2374907.8461,
       "spot_price_tao": 0.002728,
       "tao_emission_per_block": 0.000148,
-      "blocks_until_next_epoch": 79
+      "blocks_until_next_epoch": 78
     },
     {
       "netuid": 106,
@@ -3327,7 +3327,7 @@
       "alpha_out": 2479292.2218,
       "spot_price_tao": 0.001546,
       "tao_emission_per_block": 1.6e-05,
-      "blocks_until_next_epoch": 78
+      "blocks_until_next_epoch": 77
     },
     {
       "netuid": 107,
@@ -3358,7 +3358,7 @@
       "alpha_out": 2026722.0433,
       "spot_price_tao": 0.019,
       "tao_emission_per_block": 0.004937,
-      "blocks_until_next_epoch": 77
+      "blocks_until_next_epoch": 76
     },
     {
       "netuid": 108,
@@ -3389,7 +3389,7 @@
       "alpha_out": 499865.0681,
       "spot_price_tao": 0.001592,
       "tao_emission_per_block": 1.9e-05,
-      "blocks_until_next_epoch": 342
+      "blocks_until_next_epoch": 341
     },
     {
       "netuid": 109,
@@ -3420,7 +3420,7 @@
       "alpha_out": 0.0,
       "spot_price_tao": 0.00432,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 214
+      "blocks_until_next_epoch": 213
     },
     {
       "netuid": 110,
@@ -3451,7 +3451,7 @@
       "alpha_out": 3807915.0758,
       "spot_price_tao": 0.021221,
       "tao_emission_per_block": 0.004085,
-      "blocks_until_next_epoch": 74
+      "blocks_until_next_epoch": 73
     },
     {
       "netuid": 111,
@@ -3482,7 +3482,7 @@
       "alpha_out": 3934364.3908,
       "spot_price_tao": 0.002953,
       "tao_emission_per_block": 0.00019,
-      "blocks_until_next_epoch": 73
+      "blocks_until_next_epoch": 72
     },
     {
       "netuid": 112,
@@ -3513,7 +3513,7 @@
       "alpha_out": 3579849.8758,
       "spot_price_tao": 0.0089,
       "tao_emission_per_block": 0.001715,
-      "blocks_until_next_epoch": 72
+      "blocks_until_next_epoch": 71
     },
     {
       "netuid": 113,
@@ -3544,7 +3544,7 @@
       "alpha_out": 270974.8459,
       "spot_price_tao": 0.010937,
       "tao_emission_per_block": 0.005937,
-      "blocks_until_next_epoch": 206
+      "blocks_until_next_epoch": 205
     },
     {
       "netuid": 114,
@@ -3575,7 +3575,7 @@
       "alpha_out": 2467239.5248,
       "spot_price_tao": 0.017385,
       "tao_emission_per_block": 0.004387,
-      "blocks_until_next_epoch": 70
+      "blocks_until_next_epoch": 69
     },
     {
       "netuid": 115,
@@ -3606,7 +3606,7 @@
       "alpha_out": 2066705.4554,
       "spot_price_tao": 0.001599,
       "tao_emission_per_block": 1.8e-05,
-      "blocks_until_next_epoch": 69
+      "blocks_until_next_epoch": 68
     },
     {
       "netuid": 116,
@@ -3637,7 +3637,7 @@
       "alpha_out": 634049.6289,
       "spot_price_tao": 0.011757,
       "tao_emission_per_block": 0.006442,
-      "blocks_until_next_epoch": 353
+      "blocks_until_next_epoch": 352
     },
     {
       "netuid": 117,
@@ -3668,7 +3668,7 @@
       "alpha_out": 2516038.182,
       "spot_price_tao": 0.003271,
       "tao_emission_per_block": 0.000299,
-      "blocks_until_next_epoch": 67
+      "blocks_until_next_epoch": 66
     },
     {
       "netuid": 118,
@@ -3699,7 +3699,7 @@
       "alpha_out": 2245576.8014,
       "spot_price_tao": 0.002393,
       "tao_emission_per_block": 6.6e-05,
-      "blocks_until_next_epoch": 66
+      "blocks_until_next_epoch": 65
     },
     {
       "netuid": 119,
@@ -3730,7 +3730,7 @@
       "alpha_out": 2003669.7519,
       "spot_price_tao": 0.001582,
       "tao_emission_per_block": 1.7e-05,
-      "blocks_until_next_epoch": 65
+      "blocks_until_next_epoch": 64
     },
     {
       "netuid": 120,
@@ -3761,7 +3761,7 @@
       "alpha_out": 3239436.6926,
       "spot_price_tao": 0.0402,
       "tao_emission_per_block": 0.006901,
-      "blocks_until_next_epoch": 64
+      "blocks_until_next_epoch": 63
     },
     {
       "netuid": 121,
@@ -3792,7 +3792,7 @@
       "alpha_out": 3345048.6484,
       "spot_price_tao": 0.002841,
       "tao_emission_per_block": 0.000164,
-      "blocks_until_next_epoch": 63
+      "blocks_until_next_epoch": 62
     },
     {
       "netuid": 122,
@@ -3823,7 +3823,7 @@
       "alpha_out": 1315446.8697,
       "spot_price_tao": 0.00213,
       "tao_emission_per_block": 5.4e-05,
-      "blocks_until_next_epoch": 62
+      "blocks_until_next_epoch": 61
     },
     {
       "netuid": 123,
@@ -3854,7 +3854,7 @@
       "alpha_out": 1941746.6647,
       "spot_price_tao": 0.0014,
       "tao_emission_per_block": 9e-06,
-      "blocks_until_next_epoch": 61
+      "blocks_until_next_epoch": 60
     },
     {
       "netuid": 124,
@@ -3885,7 +3885,7 @@
       "alpha_out": 3951165.9002,
       "spot_price_tao": 0.00668,
       "tao_emission_per_block": 0.001056,
-      "blocks_until_next_epoch": 60
+      "blocks_until_next_epoch": 59
     },
     {
       "netuid": 125,
@@ -3916,7 +3916,7 @@
       "alpha_out": 2536973.644,
       "spot_price_tao": 0.00162,
       "tao_emission_per_block": 1.9e-05,
-      "blocks_until_next_epoch": 59
+      "blocks_until_next_epoch": 58
     },
     {
       "netuid": 126,
@@ -3947,7 +3947,7 @@
       "alpha_out": 1912162.766,
       "spot_price_tao": 0.002807,
       "tao_emission_per_block": 0.000157,
-      "blocks_until_next_epoch": 58
+      "blocks_until_next_epoch": 57
     },
     {
       "netuid": 127,
@@ -3978,7 +3978,7 @@
       "alpha_out": 3493719.6226,
       "spot_price_tao": 0.001945,
       "tao_emission_per_block": 3.6e-05,
-      "blocks_until_next_epoch": 57
+      "blocks_until_next_epoch": 56
     },
     {
       "netuid": 128,
@@ -4009,7 +4009,7 @@
       "alpha_out": 3556736.1548,
       "spot_price_tao": 0.002565,
       "tao_emission_per_block": 0.000111,
-      "blocks_until_next_epoch": 56
+      "blocks_until_next_epoch": 55
     },
     {
       "netuid": 129,
@@ -4040,7 +4040,7 @@
       "alpha_out": 204513.5997,
       "spot_price_tao": 0.004311,
       "tao_emission_per_block": 0.000528,
-      "blocks_until_next_epoch": 47
+      "blocks_until_next_epoch": 46
     },
     {
       "netuid": 130,
@@ -4071,7 +4071,7 @@
       "alpha_out": 207155.6666,
       "spot_price_tao": 0.010452,
       "tao_emission_per_block": 0.005157,
-      "blocks_until_next_epoch": 286
+      "blocks_until_next_epoch": 285
     },
     {
       "netuid": 131,
@@ -4102,7 +4102,7 @@
       "alpha_out": 164672.8815,
       "spot_price_tao": 0.008762,
       "tao_emission_per_block": 0.003562,
-      "blocks_until_next_epoch": 108
+      "blocks_until_next_epoch": 107
     },
     {
       "netuid": 132,
@@ -4133,7 +4133,7 @@
       "alpha_out": 150725.5601,
       "spot_price_tao": 0.003794,
       "tao_emission_per_block": 0.000363,
-      "blocks_until_next_epoch": 284
+      "blocks_until_next_epoch": 283
     },
     {
       "netuid": 133,
@@ -4164,7 +4164,7 @@
       "alpha_out": 137775.0108,
       "spot_price_tao": 0.003183,
       "tao_emission_per_block": 9.7e-05,
-      "blocks_until_next_epoch": 60
+      "blocks_until_next_epoch": 59
     },
     {
       "netuid": 134,
@@ -4195,7 +4195,7 @@
       "alpha_out": 37723.799,
       "spot_price_tao": 0.006191,
       "tao_emission_per_block": 5.5e-05,
-      "blocks_until_next_epoch": 290
+      "blocks_until_next_epoch": 289
     },
     {
       "netuid": 135,
@@ -4226,7 +4226,7 @@
       "alpha_out": 149282.7793,
       "spot_price_tao": 0.029924,
       "tao_emission_per_block": 0.018754,
-      "blocks_until_next_epoch": 9
+      "blocks_until_next_epoch": 8
     },
     {
       "netuid": 136,
@@ -4257,7 +4257,7 @@
       "alpha_out": 122743.1637,
       "spot_price_tao": 0.008493,
       "tao_emission_per_block": 0.00225,
-      "blocks_until_next_epoch": 310
+      "blocks_until_next_epoch": 309
     },
     {
       "netuid": 137,
@@ -4288,7 +4288,7 @@
       "alpha_out": 77331.4611,
       "spot_price_tao": 0.004622,
       "tao_emission_per_block": 0.000108,
-      "blocks_until_next_epoch": 293
+      "blocks_until_next_epoch": 292
     },
     {
       "netuid": 138,
@@ -4319,7 +4319,7 @@
       "alpha_out": 0.0,
       "spot_price_tao": 0.004247,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 134
+      "blocks_until_next_epoch": 133
     },
     {
       "netuid": 139,
@@ -4350,7 +4350,7 @@
       "alpha_out": 68068.806,
       "spot_price_tao": 0.005773,
       "tao_emission_per_block": 9.8e-05,
-      "blocks_until_next_epoch": 354
+      "blocks_until_next_epoch": 353
     },
     {
       "netuid": 140,
@@ -4381,7 +4381,7 @@
       "alpha_out": 47311.7688,
       "spot_price_tao": 0.02478,
       "tao_emission_per_block": 0.002086,
-      "blocks_until_next_epoch": 328
+      "blocks_until_next_epoch": 327
     },
     {
       "netuid": 141,
@@ -4412,7 +4412,7 @@
       "alpha_out": 64596.5417,
       "spot_price_tao": 0.025633,
       "tao_emission_per_block": 0.006359,
-      "blocks_until_next_epoch": 280
+      "blocks_until_next_epoch": 279
     },
     {
       "netuid": 142,
@@ -4443,7 +4443,7 @@
       "alpha_out": 0.0,
       "spot_price_tao": 0.00405,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 6
+      "blocks_until_next_epoch": 5
     },
     {
       "netuid": 143,
@@ -4474,7 +4474,7 @@
       "alpha_out": 0.0,
       "spot_price_tao": 0.003947,
       "tao_emission_per_block": 0.0,
-      "blocks_until_next_epoch": 312
+      "blocks_until_next_epoch": 311
     }
   ],
   "hyperparams": {
@@ -91814,7 +91814,23 @@
       "netuid": 110,
       "byte_length": 144,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "uid_count": 5,
+        "sample_uids": [
+          116,
+          181,
+          182,
+          183,
+          184
+        ],
+        "sample_weights": [
+          1284,
+          2184,
+          4095,
+          65535,
+          13106
+        ],
+        "version_key": 99999999
       }
     },
     {
@@ -91844,7 +91860,10 @@
       "netuid": 16,
       "byte_length": 415,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129417,
+        "cr_version": 4
       }
     },
     {
@@ -91888,7 +91907,17 @@
       "netuid": 9,
       "byte_length": 132,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "uid_count": 2,
+        "sample_uids": [
+          128,
+          171
+        ],
+        "sample_weights": [
+          65535,
+          3449
+        ],
+        "version_key": 5065
       }
     },
     {
@@ -92002,7 +92031,10 @@
       "netuid": 65,
       "byte_length": 415,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129235,
+        "cr_version": 4
       }
     },
     {
@@ -92018,7 +92050,10 @@
       "netuid": 1,
       "byte_length": 429,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 303,
+        "reveal_round": 35128901,
+        "cr_version": 4
       }
     },
     {
@@ -92118,7 +92153,29 @@
       "netuid": 50,
       "byte_length": 1014,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "uid_count": 222,
+        "sample_uids": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          7,
+          9,
+          10
+        ],
+        "sample_weights": [
+          23,
+          59815,
+          23,
+          273,
+          23,
+          7,
+          23,
+          23
+        ],
+        "version_key": 100
       }
     },
     {
@@ -92163,7 +92220,7 @@
       "byte_length": 150,
       "details": {
         "hotkey": "5CUXg5ErAy6tWXNSqHc13FZSRELsbW2cmy3w3QfQv89okn3w",
-        "amount_tao": 3.9825
+        "amount_alpha": 3.9825
       }
     },
     {
@@ -92263,7 +92320,10 @@
       "netuid": 8,
       "byte_length": 803,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 677,
+        "reveal_round": 35129611,
+        "cr_version": 4
       }
     },
     {
@@ -92279,7 +92339,15 @@
       "netuid": 90,
       "byte_length": 126,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "uid_count": 1,
+        "sample_uids": [
+          0
+        ],
+        "sample_weights": [
+          65535
+        ],
+        "version_key": 99999999
       }
     },
     {
@@ -92292,9 +92360,12 @@
       "pallet_name": "SubtensorModule",
       "call_index": 134,
       "call_name": "register_limit",
-      "netuid": null,
+      "netuid": 105,
       "byte_length": 150,
-      "details": {}
+      "details": {
+        "hotkey": "5GCKheVyZ8mKpsiGVkAsurDjFyB5cB7TjRQoR7G9zz341igJ",
+        "limit_price_tao": 0.01
+      }
     },
     {
       "block_number": 9798761,
@@ -92305,10 +92376,13 @@
       "pallet_index": 7,
       "pallet_name": "SubtensorModule",
       "call_index": 67,
-      "call_name": "call_67",
-      "netuid": null,
+      "call_name": "set_children",
+      "netuid": 106,
       "byte_length": 183,
-      "details": {}
+      "details": {
+        "hotkey": "5DjtmV76CRvxZqd68fDwWyTmsfqUZ5EUXVJ21FKTBzwLT4Kd",
+        "children_count": 1
+      }
     },
     {
       "block_number": 9798761,
@@ -92337,7 +92411,10 @@
       "netuid": 49,
       "byte_length": 415,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129301,
+        "cr_version": 4
       }
     },
     {
@@ -92354,7 +92431,7 @@
       "byte_length": 150,
       "details": {
         "hotkey": "5CQ3CWjk5owXQfA2cAjtN2eEzjdiRE3BZVn1fGjQiWLy1ga6",
-        "amount_tao": 5.0162
+        "amount_alpha": 5.0162
       }
     },
     {
@@ -92377,13 +92454,15 @@
       "extrinsic_index": 14,
       "signed": true,
       "signer": "5DSMFjU42ydQxXVgnM7DhF8CbUiu6AUvoTECZ7LzXTrBGJSY",
-      "pallet_index": 107,
-      "pallet_name": "Pallet#107",
-      "call_index": 38,
-      "call_name": "call_38",
+      "pallet_index": 7,
+      "pallet_name": "SubtensorModule",
+      "call_index": 148,
+      "call_name": "claim_root_with_hotkey",
       "netuid": null,
       "byte_length": 141,
-      "details": {}
+      "details": {
+        "hotkey": "5GKH9FPPnWSUoeeTJp19wVtd84XqFW4pyK2ijV2GsFbhTrP1"
+      }
     },
     {
       "block_number": 9798760,
@@ -92492,10 +92571,13 @@
       "pallet_index": 7,
       "pallet_name": "SubtensorModule",
       "call_index": 157,
-      "call_name": "call_157",
+      "call_name": "feed_tao_usd_price",
       "netuid": null,
       "byte_length": 117,
-      "details": {}
+      "details": {
+        "price_raw": 171289678654,
+        "price_usd": 171.2897
+      }
     },
     {
       "block_number": 9798760,
@@ -92525,7 +92607,7 @@
       "byte_length": 150,
       "details": {
         "hotkey": "5CJPkEDiF7kVdvg9vHT6iXVdMWx9d5izPoo6jYtnup9TxMm8",
-        "amount_tao": 5.1216
+        "amount_alpha": 5.1216
       }
     },
     {
@@ -92541,7 +92623,10 @@
       "netuid": 7,
       "byte_length": 415,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129997,
+        "cr_version": 4
       }
     },
     {
@@ -92673,7 +92758,10 @@
       "netuid": 65,
       "byte_length": 415,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129236,
+        "cr_version": 4
       }
     },
     {
@@ -92717,7 +92805,10 @@
       "netuid": 65,
       "byte_length": 417,
       "details": {
-        "mecid": 0
+        "mecid": 0,
+        "ciphertext_bytes": 291,
+        "reveal_round": 35129237,
+        "cr_version": 4
       }
     },
     {
@@ -92734,7 +92825,7 @@
       "byte_length": 150,
       "details": {
         "hotkey": "5CV9NiUS5A4L93BkSpxWK8shrErAjdrGSp1cuyxcqpWEh4Mp",
-        "amount_tao": 5.3476
+        "amount_alpha": 5.3476
       }
     }
   ]

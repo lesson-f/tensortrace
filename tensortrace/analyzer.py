@@ -87,25 +87,111 @@ def cosine_similarity_sparse(
     return cos, jaccard, len(shared)
 
 
+def identify_burn_uids(
+    neurons: list[NeuronMetrics],
+    subnet: DynamicSubnet | None = None,
+) -> tuple[set[int], float]:
+    """Identify dTAO emission-burn / owner-sink UIDs so burn consensus is not misclassified as weight copying.
+
+    On Dynamic TAO (Subtensor v602), many subnets burn 40%-95%+ of miner emissions by instructing
+    validators to assign dominant weight to the subnet owner's UID, UID 0, or an unserved sink neuron
+    (`axon_port == 0`). Including that constant burn weight in raw L2 cosine similarity artificially
+    inflates pairwise similarity toward 1.0 even when validators score real miners differently.
+    """
+    if subnet is not None and subnet.netuid == 0:
+        return set(), 0.0
+
+    by_uid = {n.uid: n for n in neurons}
+    active_vals = [
+        n
+        for n in neurons
+        if n.validator_permit and sum(w for _, w in n.weights if w > 0) > 0
+    ]
+    if not active_vals:
+        return set(), 0.0
+
+    per_val_shares: list[dict[int, float]] = []
+    target_uids: set[int] = set()
+    for v in active_vals:
+        tot = float(sum(w for _, w in v.weights if w > 0))
+        if tot <= 0:
+            continue
+        shares = {u: w / tot for u, w in v.weights if w > 0}
+        per_val_shares.append(shares)
+        target_uids.update(shares.keys())
+
+    if not per_val_shares:
+        return set(), 0.0
+
+    owner_hk = subnet.owner_hotkey if subnet else ""
+    owner_ck = subnet.owner_coldkey if subnet else ""
+
+    burn_uids: set[int] = set()
+    total_burn_share = 0.0
+    min_voters = 2 if len(per_val_shares) >= 2 else 1
+
+    for uid in sorted(target_uids):
+        voter_shares = [s.get(uid, 0.0) for s in per_val_shares]
+        nonzero_voters = sum(1 for x in voter_shares if x > 0.0)
+        if nonzero_voters < min_voters:
+            continue
+        med_share = float(median(voter_shares))
+        target_n = by_uid.get(uid)
+        unserved = (target_n is None) or (target_n.axon_port == 0)
+        is_owner = bool(
+            target_n
+            and owner_hk
+            and (target_n.hotkey == owner_hk or target_n.coldkey == owner_ck)
+        )
+
+        if is_owner and (unserved or med_share >= 0.40) and med_share >= 0.25:
+            burn_uids.add(uid)
+            total_burn_share += med_share
+        elif uid == 0 and unserved and med_share >= 0.35:
+            burn_uids.add(uid)
+            total_burn_share += med_share
+        elif unserved and med_share >= 0.50:
+            burn_uids.add(uid)
+            total_burn_share += med_share
+
+    return burn_uids, min(1.0, total_burn_share)
+
+
 def detect_weight_copying(
     neurons: list[NeuronMetrics],
     cosine_threshold: float = 0.96,
     min_targets: int = 3,
     max_pairs: int = 25,
+    burn_uids: set[int] | None = None,
+    min_jaccard: float = 0.50,
+    current_block: int | None = None,
+    max_lag_blocks: int | None = None,
 ) -> list[WeightCopyPair]:
-    """Detect suspiciously identical validator weight vectors (weight-copying / cartel mirroring)."""
-    candidates = [
-        n
-        for n in neurons
-        if n.validator_permit and sum(1 for _, w in n.weights if w > 0) >= min_targets
-    ]
+    """Detect suspiciously identical validator weight vectors after stripping dTAO burn-sink UIDs."""
+    excluded_burn = burn_uids or set()
+    candidates: list[NeuronMetrics] = []
+    for n in neurons:
+        if not n.validator_permit:
+            continue
+        if current_block is not None and max_lag_blocks is not None:
+            if n.last_update == 0 or (current_block - n.last_update) > max_lag_blocks:
+                continue
+        non_burn_nz = sum(1 for u, w in n.weights if w > 0 and u not in excluded_burn)
+        if non_burn_nz >= min_targets:
+            candidates.append(n)
+
     pairs: list[WeightCopyPair] = []
     for i in range(len(candidates)):
         a = candidates[i]
+        vec_a_clean = [(u, w) for u, w in a.weights if w > 0 and u not in excluded_burn]
+        map_a_clean = dict(vec_a_clean)
         for j in range(i + 1, len(candidates)):
             b = candidates[j]
-            cos, jaccard, shared = cosine_similarity_sparse(a.weights, b.weights)
-            if cos >= cosine_threshold and shared >= min_targets:
+            vec_b_clean = [(u, w) for u, w in b.weights if w > 0 and u not in excluded_burn]
+            cos, jaccard, shared = cosine_similarity_sparse(vec_a_clean, vec_b_clean)
+            if cos >= cosine_threshold and jaccard >= min_jaccard and shared >= min_targets:
+                raw_cos, _, _ = cosine_similarity_sparse(a.weights, b.weights)
+                exact = map_a_clean == dict(vec_b_clean)
                 pairs.append(
                     WeightCopyPair(
                         uid_a=a.uid,
@@ -117,9 +203,17 @@ def detect_weight_copying(
                         shared_targets=shared,
                         stake_a_tao=round(a.stake_tao, 2),
                         stake_b_tao=round(b.stake_tao, 2),
+                        raw_cosine_similarity=round(raw_cos, 5),
+                        exact_match=exact,
                     )
                 )
-    pairs.sort(key=lambda p: (-p.cosine_similarity, -(p.stake_a_tao + p.stake_b_tao)))
+    pairs.sort(
+        key=lambda p: (
+            not p.exact_match,
+            -p.cosine_similarity,
+            -(p.stake_a_tao + p.stake_b_tao),
+        )
+    )
     return pairs[:max_pairs]
 
 
@@ -143,9 +237,16 @@ def analyze_subnet(
     validators = [n for n in neurons if n.validator_permit]
     miners = [n for n in neurons if not n.validator_permit]
 
+    netuid = subnet.netuid if subnet else (hyperparams.netuid if hyperparams else 1)
+    stake_unit = "τ" if netuid == 0 else "α"
+    spot_price = subnet.spot_price_tao if subnet else 0.0
+
     val_stakes = [v.stake_tao for v in validators]
     all_stakes = [n.stake_tao for n in neurons]
     total_stake_tao = sum(all_stakes)
+    total_stake_tao_equiv = (
+        total_stake_tao if netuid == 0 else (total_stake_tao * spot_price)
+    )
     stake_basis = val_stakes if sum(val_stakes) > 0 else all_stakes
 
     nakamoto_33 = compute_nakamoto_coefficient(stake_basis, 0.3334)
@@ -179,7 +280,7 @@ def analyze_subnet(
             status = "CRITICAL_STALE"
         elif is_stale:
             status = "STALE"
-        elif v.validator_trust < 0.05 and v.stake_tao > 1000:
+        elif v.validator_trust < 0.05 and v.dividends < 0.01 and v.stake_tao > 1000:
             status = "LOW_VTRUST"
 
         validator_rows.append(
@@ -203,28 +304,85 @@ def analyze_subnet(
     median_lag = int(median(val_lags)) if val_lags else 0
     max_lag = max(val_lags) if val_lags else 0
 
-    # Weight-copying detection
+    # dTAO Burn-Sink Identification & Burn-Debiased Weight-Copying Detection
+    burn_uids, burn_share = identify_burn_uids(neurons, subnet=subnet)
     weight_vectors_visible = sum(
         1 for v in validators if sum(1 for _, w in v.weights if w > 0) > 0
     )
-    weight_copy_pairs = detect_weight_copying(neurons)
+    # Subtensor Yuma Consensus marks validators inactive once `current_block - last_update > activity_cutoff`
+    activity_cutoff = (
+        hyperparams.activity_cutoff
+        if (hyperparams and hyperparams.activity_cutoff > 0)
+        else max(stale_threshold * 10, 5000)
+    )
+    weight_copy_pairs = detect_weight_copying(
+        neurons,
+        burn_uids=burn_uids,
+        min_jaccard=0.50,
+        current_block=current_block,
+        max_lag_blocks=activity_cutoff,
+    )
 
-    # Incentive-vs-Emission & Trust-vs-Consensus divergence
-    total_miner_incentive = sum(m.incentive for m in miners)
-    total_miner_emission = sum(m.emission_tao for m in miners)
+    # Pre-clipping stake-weighted validator score: sum_i (s_i * w_{i,j} / sum_k w_{i,k})
+    live_scoring_vals = [
+        v
+        for v in validators
+        if v.stake_tao > 0
+        and v.last_update > 0
+        and (current_block - v.last_update) <= activity_cutoff
+        and sum(w for _, w in v.weights if w > 0) > 0
+    ]
+    scoring_stake_sum = sum(v.stake_tao for v in live_scoring_vals)
+    unclipped_scores: dict[int, float] = {}
+    if scoring_stake_sum > 0:
+        for v in live_scoring_vals:
+            v_share = v.stake_tao / scoring_stake_sum
+            w_tot = float(sum(w for _, w in v.weights if w > 0))
+            for target_uid, w_val in v.weights:
+                if w_val > 0:
+                    unclipped_scores[target_uid] = (
+                        unclipped_scores.get(target_uid, 0.0) + v_share * (w_val / w_tot)
+                    )
+
+    # Yuma Clipping, Trust-vs-Consensus (legacy v1) & Incentive-vs-Emission Divergence
+    # Note: In Subtensor v602 (Yuma v2+), NeuronInfo.trust is deprecated/zeroed on-chain for all neurons,
+    # so comparing trust==0 against consensus would falsely flag top miners/burn sinks.
+    has_legacy_miner_trust = any(n.trust > 0.0 for n in neurons)
+    pure_miner_neurons = [n for n in neurons if n.dividends == 0.0]
+    total_pure_miner_inc = sum(n.incentive for n in pure_miner_neurons)
+    total_pure_miner_em = sum(n.emission_tao for n in pure_miner_neurons)
+
     divergence_outliers: list[dict[str, Any]] = []
     for n in neurons:
-        # 1. Trust vs Consensus divergence (Yuma clipping / erratic validator scoring)
-        tc_gap = abs(n.trust - n.consensus)
-        inc_share = (n.incentive / total_miner_incentive) if total_miner_incentive > 0 else 0.0
-        em_share = (n.emission_tao / total_miner_emission) if total_miner_emission > 0 else 0.0
-        ie_gap = abs(inc_share - em_share) if not n.validator_permit else 0.0
+        raw_score = unclipped_scores.get(n.uid, n.consensus)
+        tc_gap = abs(n.trust - n.consensus) if has_legacy_miner_trust else abs(raw_score - n.incentive)
+        ie_gap = 0.0
+        if n.dividends == 0.0 and total_pure_miner_inc > 0.01 and total_pure_miner_em > 0:
+            inc_share = n.incentive / total_pure_miner_inc
+            em_share = n.emission_tao / total_pure_miner_em
+            # Guard against u16 quantization dust (e.g. 3/65535 = 0.00005) when 95%+ is burned
+            if n.incentive >= 0.005 or em_share >= 0.02:
+                ie_gap = abs(inc_share - em_share)
 
         reason = None
-        if tc_gap >= 0.25 and (n.trust > 0.05 or n.consensus > 0.05):
+        if has_legacy_miner_trust and tc_gap >= 0.25 and (n.trust > 0.05 or n.consensus > 0.05):
             reason = f"Trust ({n.trust:.3f}) vs Consensus ({n.consensus:.3f}) gap = {tc_gap:.3f} (Yuma weight-clipping signal)"
-        elif not n.validator_permit and ie_gap >= 0.04 and total_miner_emission > 0:
-            reason = f"Incentive share ({inc_share*100:.2f}%) diverges from Emission share ({em_share*100:.2f}%)"
+        elif (
+            (not has_legacy_miner_trust)
+            and (not n.validator_permit)
+            and (n.uid not in burn_uids)
+            and scoring_stake_sum > 0
+            and tc_gap >= 0.08
+            and max(raw_score, n.incentive) >= 0.05
+        ):
+            reason = (
+                f"Pre-clip stake-weighted score ({raw_score:.3f}) vs clipped Incentive ({n.incentive:.3f}) "
+                f"gap = {tc_gap:.3f} (Yuma kappa-clipping active)"
+            )
+        elif n.dividends == 0.0 and ie_gap >= 0.04:
+            inc_s = (n.incentive / total_pure_miner_inc) * 100.0
+            em_s = (n.emission_tao / total_pure_miner_em) * 100.0
+            reason = f"Incentive share ({inc_s:.2f}%) diverges from miner Emission share ({em_s:.2f}%)"
         elif n.active and not n.validator_permit and n.incentive > 0.005 and n.emission_rao == 0:
             reason = f"Non-zero incentive ({n.incentive:.4f}) but zero emission (possible subnet emission pause or bond lag)"
 
@@ -233,8 +391,9 @@ def analyze_subnet(
                 {
                     "uid": n.uid,
                     "hotkey": n.hotkey,
-                    "role": "validator" if n.validator_permit else "miner",
+                    "role": "burn_sink" if n.uid in burn_uids else ("validator" if n.validator_permit else "miner"),
                     "trust": round(n.trust, 4),
+                    "unclipped_score": round(raw_score, 4),
                     "consensus": round(n.consensus, 4),
                     "incentive": round(n.incentive, 4),
                     "emission_tao": round(n.emission_tao, 6),
@@ -246,21 +405,30 @@ def analyze_subnet(
     divergence_outliers.sort(key=lambda x: -(x["tc_gap"] + x["ie_gap"]))
     divergence_outliers = divergence_outliers[:20]
 
-    # Top miners snapshot for UI & CLI
+    # Top miners snapshot for UI & CLI (includes high-stake miners with accidental validator_permit when dividends==0)
+    miner_candidates = [
+        m for m in neurons if (not m.validator_permit) or (m.incentive > 0.0 and m.dividends == 0.0)
+    ]
     top_miners = [
         {
             "uid": m.uid,
             "hotkey": m.hotkey,
             "active": m.active,
+            "is_burn_sink": m.uid in burn_uids,
             "incentive": round(m.incentive, 5),
             "consensus": round(m.consensus, 5),
             "trust": round(m.trust, 5),
+            "unclipped_score": round(unclipped_scores.get(m.uid, m.consensus), 5),
             "emission_tao": round(m.emission_tao, 6),
             "stake_tao": round(m.stake_tao, 2),
-            "axon": f"{m.axon_ip}:{m.axon_port}" if m.axon_port else "unserved",
+            "axon": (
+                "burn-sink"
+                if (m.uid in burn_uids and not m.axon_port)
+                else (f"{m.axon_ip}:{m.axon_port}" if m.axon_port else "unserved")
+            ),
             "pruning_score": m.pruning_score,
         }
-        for m in sorted(miners, key=lambda x: (-x.incentive, -x.emission_rao))[:30]
+        for m in sorted(miner_candidates, key=lambda x: (-x.incentive, -x.emission_rao))[:30]
     ]
 
     # Generate actionable findings & compute Health Score (0..100)
@@ -351,32 +519,79 @@ def analyze_subnet(
                 severity="LOW",
                 category="LIVENESS",
                 title="Staked Validators Earning Zero Dividends",
-                summary=f"{len(ghost_validators)} validator(s) hold >100 TAO stake but currently earn 0 dividends and 0 validator trust.",
+                summary=f"{len(ghost_validators)} validator(s) hold >100 {stake_unit} stake but currently earn 0 dividends and 0 validator trust.",
                 metric_value=f"{len(ghost_validators)} ghost validator(s)",
                 remediation="Verify whether these validators are setting weights out of consensus or failing commit-reveal reveals.",
                 affected_uids=[v.uid for v in ghost_validators[:10]],
             )
         )
 
-    # 3. Weight-copying findings
+    # 3. dTAO Emission Burn Sink transparency (informational, 0 penalty — intentional subnet tokenomics)
+    if burn_uids and burn_share >= 0.25:
+        burn_list = sorted(burn_uids)
+        findings.append(
+            DiagnosticFinding(
+                code="ECON_EMISSION_BURN_ACTIVE",
+                severity="INFO",
+                category="EMISSION_DRIFT",
+                title="dTAO Owner / Sink Emission Burn Active",
+                summary=(
+                    f"Validators direct ~{burn_share*100:.1f}% of miner weight to burn-sink UID(s) {burn_list}. "
+                    f"TensorTrace automatically strips burn UIDs before computing weight-copying similarity."
+                ),
+                metric_value=f"{burn_share*100:.1f}% burned -> UID {burn_list[0]}",
+                remediation="No action required if intentional burn policy; weight-copying metrics below reflect de-burned miner evaluations only.",
+                affected_uids=burn_list,
+            )
+        )
+
+    # 4. Weight-copying findings (de-burned miner-only similarity)
     if weight_copy_pairs:
-        sev = "HIGH" if len(weight_copy_pairs) >= 3 or weight_copy_pairs[0].cosine_similarity >= 0.995 else "MEDIUM"
+        exact_pairs = [p for p in weight_copy_pairs if p.exact_match]
+        sev = (
+            "HIGH"
+            if exact_pairs or len(weight_copy_pairs) >= 3 or weight_copy_pairs[0].cosine_similarity >= 0.995
+            else "MEDIUM"
+        )
         penalty += 18 if sev == "HIGH" else 10
         affected = sorted({uid for p in weight_copy_pairs for uid in (p.uid_a, p.uid_b)})
         top_p = weight_copy_pairs[0]
+        deburn_note = (
+            f" after stripping burn UID(s) {sorted(burn_uids)}" if burn_uids else ""
+        )
+        clone_note = (
+            f" ({len(exact_pairs)} bit-for-bit identical u16 vector clone pair(s))"
+            if exact_pairs
+            else ""
+        )
+        cr_enabled = bool(hyperparams and hyperparams.commit_reveal_weights_enabled)
+        if cr_enabled:
+            copy_fix = (
+                "CRv3 is already enabled: bit-for-bit identical vectors indicate centralized off-chain scoring APIs, "
+                "multi-hotkey operator mirroring, or prior-epoch replay. Diversify independent validator evaluators, "
+                "increase `commit_reveal_period` (>1 tempo), and enable `liquid_alpha_enabled`."
+            )
+        else:
+            copy_fix = (
+                "Enable Commit-Reveal (`commit_reveal_weights_enabled=True` / CRv3 timelocked weights) "
+                "and `liquid_alpha_enabled=True` to block free-riding on-chain weight copiers."
+            )
         findings.append(
             DiagnosticFinding(
                 code="COPY_WEIGHT_MIRRORING",
                 severity=sev,
                 category="WEIGHT_COPYING",
-                title="Potential Validator Weight-Copying / Mirroring Cluster",
+                title="Validator Weight-Copying / Identical Scoring Cluster",
                 summary=(
-                    f"Detected {len(weight_copy_pairs)} validator pair(s) with cosine similarity >=0.96 "
-                    f"(highest: UID {top_p.uid_a} <-> UID {top_p.uid_b} at cos={top_p.cosine_similarity:.4f}, "
-                    f"Jaccard={top_p.jaccard_overlap:.2f} over {top_p.shared_targets} targets)."
+                    f"Detected {len(weight_copy_pairs)} active validator pair(s) with non-burn miner cosine >=0.96 & Jaccard >=0.50"
+                    f"{deburn_note}{clone_note} "
+                    f"(top: UID {top_p.uid_a} <-> UID {top_p.uid_b} at cos={top_p.cosine_similarity:.4f}, "
+                    f"Jaccard={top_p.jaccard_overlap:.2f} over {top_p.shared_targets} non-burn targets)."
                 ),
-                metric_value=f"{len(weight_copy_pairs)} pair(s), max cos = {top_p.cosine_similarity:.4f}",
-                remediation="Enable or lengthen `commit_reveal_weights_enabled` + `commit_reveal_period`, and tune `liquid_alpha_enabled` to penalize delayed weight copiers.",
+                metric_value=(
+                    f"{len(weight_copy_pairs)} pair(s) ({len(exact_pairs)} exact), max cos = {top_p.cosine_similarity:.4f}"
+                ),
+                remediation=copy_fix,
                 affected_uids=affected[:12],
             )
         )
@@ -489,4 +704,8 @@ def analyze_subnet(
         findings=findings,
         validators=validator_rows,
         top_miners=top_miners,
+        stake_unit=stake_unit,
+        total_stake_tao_equiv=total_stake_tao_equiv,
+        burn_uids=sorted(burn_uids),
+        burn_weight_share=burn_share,
     )

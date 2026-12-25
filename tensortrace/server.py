@@ -17,13 +17,33 @@ from .debugger import SUBTENSOR_ERROR_CATALOG, diagnose_weight_tx
 from .rpc import SnapshotClient, SubtensorRPCError, create_client
 
 WEB_INDEX_PATH = Path(__file__).resolve().parent / "web" / "index.html"
+MAX_POST_BODY_BYTES = 65_536
+ALLOWED_HTTP_NETWORKS = frozenset(
+    {
+        "finney",
+        "mainnet",
+        "testnet",
+        "test",
+        "archive",
+        "snapshot",
+        "snapshot-finney",
+        "snapshot-testnet",
+    }
+)
+
+
+def _validate_netuid(netuid: int) -> int:
+    if not (0 <= netuid <= 65_535):
+        raise ValueError(f"netuid must be in [0, 65535], got {netuid}")
+    return netuid
 
 
 class _Cache:
-    """Thread-safe short-TTL response cache to keep UI snappy on public RPC nodes."""
+    """Thread-safe bounded short-TTL response cache to keep UI snappy on public RPC nodes."""
 
-    def __init__(self, ttl_seconds: float = 15.0) -> None:
+    def __init__(self, ttl_seconds: float = 15.0, max_entries: int = 256) -> None:
         self.ttl = ttl_seconds
+        self.max_entries = max_entries
         self._lock = threading.Lock()
         self._store: dict[str, tuple[float, Any]] = {}
 
@@ -39,8 +59,16 @@ class _Cache:
             return value
 
     def set(self, key: str, value: Any) -> None:
+        now = time.monotonic()
         with self._lock:
-            self._store[key] = (time.monotonic(), value)
+            if len(self._store) >= self.max_entries:
+                expired = [k for k, (ts, _) in self._store.items() if now - ts > self.ttl]
+                for k in expired:
+                    self._store.pop(k, None)
+                if len(self._store) >= self.max_entries:
+                    oldest_key = min(self._store, key=lambda k: self._store[k][0])
+                    self._store.pop(oldest_key, None)
+            self._store[key] = (now, value)
 
 
 class TensorTraceBackend:
@@ -60,19 +88,30 @@ class TensorTraceBackend:
         self.fallback_to_snapshot = fallback_to_snapshot
         self.cache = _Cache(ttl_seconds=cache_ttl)
 
+    def _resolve_network(self, network: str | None) -> str:
+        net = (network or self.default_network).strip().lower()
+        # Prevent SSRF via arbitrary ?network=http://... over HTTP API; only allow named networks
+        # (plus self.default_network if configured explicitly via CLI startup flags).
+        if net not in ALLOWED_HTTP_NETWORKS and net != self.default_network.strip().lower():
+            raise ValueError(
+                f"Disallowed network '{network}'. Choose one of: {sorted(ALLOWED_HTTP_NETWORKS)}."
+            )
+        return net
+
     def _get_client(self, network: str | None = None) -> tuple[Any, str | None]:
-        net = (network or self.default_network).lower()
-        snap = self.snapshot_path if net == self.default_network else None
-        ep = self.endpoint if net == self.default_network else None
+        net = self._resolve_network(network)
+        default_low = self.default_network.strip().lower()
+        snap = self.snapshot_path if net == default_low else None
+        ep = self.endpoint if net == default_low else None
         return create_client(
-            network=net,
+            network=self.default_network if (net == default_low and ep is None and snap is None) else net,
             endpoint=ep,
             snapshot_path=snap,
             fallback_to_snapshot=self.fallback_to_snapshot,
         )
 
     def get_overview(self, network: str | None = None, force: bool = False) -> dict[str, Any]:
-        net = (network or self.default_network).lower()
+        net = self._resolve_network(network)
         cache_key = f"overview:{net}"
         if not force:
             cached = self.cache.get(cache_key)
@@ -107,7 +146,8 @@ class TensorTraceBackend:
     def get_subnet_report(
         self, netuid: int, network: str | None = None, force: bool = False
     ) -> dict[str, Any]:
-        net = (network or self.default_network).lower()
+        _validate_netuid(netuid)
+        net = self._resolve_network(network)
         cache_key = f"subnet:{net}:{netuid}"
         if not force:
             cached = self.cache.get(cache_key)
@@ -139,7 +179,9 @@ class TensorTraceBackend:
         count: int = 5,
         netuid_filter: int | None = None,
     ) -> dict[str, Any]:
-        net = (network or self.default_network).lower()
+        net = self._resolve_network(network)
+        if netuid_filter is not None:
+            _validate_netuid(netuid_filter)
         count = max(1, min(15, count))
         client, fallback_note = self._get_client(net)
         head = client.get_chain_head()
@@ -166,8 +208,10 @@ class TensorTraceBackend:
         }
 
     def debug_tx(self, params: dict[str, Any]) -> dict[str, Any]:
-        net = str(params.get("network") or self.default_network).lower()
-        netuid = int(params.get("netuid", 1))
+        if not isinstance(params, dict):
+            raise ValueError("Request body must be a JSON object.")
+        net = self._resolve_network(str(params.get("network") or self.default_network))
+        netuid = _validate_netuid(int(params.get("netuid", 1)))
         action = str(params.get("action") or "set_weights")
         uid = int(params["uid"]) if params.get("uid") not in (None, "") else None
         hotkey = str(params["hotkey"]).strip() if params.get("hotkey") else None
@@ -222,6 +266,7 @@ def make_handler(backend: TensorTraceBackend) -> type[BaseHTTPRequestHandler]:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -231,6 +276,7 @@ def make_handler(backend: TensorTraceBackend) -> type[BaseHTTPRequestHandler]:
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(html_bytes)))
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(html_bytes)
 
@@ -320,11 +366,21 @@ def make_handler(backend: TensorTraceBackend) -> type[BaseHTTPRequestHandler]:
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
+                if length < 0 or length > MAX_POST_BODY_BYTES:
+                    self._send_json(
+                        {"error": f"Payload size must be between 0 and {MAX_POST_BODY_BYTES} bytes."},
+                        status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE if length > MAX_POST_BODY_BYTES else HTTPStatus.BAD_REQUEST,
+                    )
+                    return
                 raw = self.rfile.read(length) if length > 0 else b"{}"
                 params = json.loads(raw.decode("utf-8"))
                 self._send_json(backend.debug_tx(params))
+            except (ValueError, json.JSONDecodeError) as exc:
+                self._send_json({"error": f"Invalid parameter: {exc}"}, status=HTTPStatus.BAD_REQUEST)
+            except (SubtensorRPCError, FileNotFoundError) as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_GATEWAY)
             except Exception as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": f"Internal error: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
     return TensorTraceHandler
 

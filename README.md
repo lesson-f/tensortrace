@@ -23,13 +23,13 @@ Bittensor subnet owners, validators, and developers currently face two painful o
 
 - **Real-Time Multi-Subnet Radar**: Decodes all live dynamic subnets (`subnetInfo_getAllDynamicInfo`) with TAO pool reserves, alpha spot prices, TAO/block emissions, and epoch countdowns.
 - **Consensus & Adversarial Security Engine**:
-  - **Decentralization & Cartel Risk**: Nakamoto Coefficient (`33%` & `51%`), Herfindahl-Hirschman Index (`HHI`), Gini coefficient, Top-3 stake share, and Single-Validator SPOF detection.
+  - **Decentralization & Cartel Risk**: Nakamoto Coefficient (`33%` & `51%`), Herfindahl-Hirschman Index (`HHI`), Gini coefficient, Top-3 stake share, and Single-Validator SPOF detection — denominated accurately in **dTAO Subnet Alpha (`α`)** with live TAO spot equivalents.
   - **Validator Liveness & Stale-Weight Monitor**: Tracks `current_block - last_update` against `tempo` and `weights_rate_limit`, flagging stale and zero-dividend "ghost" validators.
-  - **Weight-Copying / Mirroring Detector**: Computes pairwise **Cosine Similarity** and **Jaccard Overlap** across live validator weight vectors (`neuronInfo_getNeurons`) to surface mirroring clusters.
-  - **Yuma Clipping & Emission Drift Radar**: Flags neurons with significant `|Trust - Consensus|` or `|Incentive Share - Emission Share|` divergence.
-  - **Subtensor v602 Hyperparameter Audit**: Checks Commit-Reveal (`CRv3`), `weights_rate_limit > tempo` misconfigurations, `liquid_alpha`, `yuma_version`, and subnet activation status.
-- **Interactive Weight-Update Pre-Flight Simulator & Error Debugger**: Validates `set_weights` / `commit_weights` / `reveal_weights` / `serve_axon` against live chain state, computes exact `WeightsRateLimit` block countdowns, decodes raw `SubtensorModule` error strings, and generates ready-to-run SDK fixes.
-- **Live Block Extrinsic Inspector**: Decodes signed & inherent extrinsics directly from recent Finney/Testnet blocks (`SubtensorModule.commit_timelocked_mechanism_weights`, `set_mechanism_weights`, `serve_axon`, `remove_stake`, `Drand`, `MevShield`, `Commitments`, `Utility`, `Proxy`).
+  - **Burn-Debiased Weight-Copying & Clone Detector**: Automatically identifies **dTAO owner/sink burn UIDs** (e.g., SN1 UID 248 burning 59.2%, SN8 UID 117 burning 95.3%, SN18 UID 200 burning 63.8%) and strips burn weights before computing pairwise **Cosine Similarity** and **Jaccard Overlap**, separating genuine **bit-for-bit u16 vector clones** from burn-rate consensus.
+  - **Yuma Pre-Clip Alignment & Emission Drift Radar**: Reconstructs pre-clipping stake-weighted validator scores from the live SCALE weight matrix $W_{ij}$ to detect $\kappa$-clipped neurons and Incentive-vs-Emission drift without false positives from Yuma v2's zeroed legacy `trust` field.
+  - **Subtensor v602 Hyperparameter Audit**: Checks Commit-Reveal (`CRv3`/`CRv4`), `weights_rate_limit > tempo` misconfigurations, `liquid_alpha`, `yuma_version`, and subnet activation status.
+- **Interactive Weight-Update Pre-Flight Simulator & Error Debugger**: Validates `set_weights` / `commit_weights` / `commit_timelocked_mechanism_weights` / `reveal_weights` / `serve_axon` against live chain state, computes exact `WeightsRateLimit` block countdowns, decodes raw `SubtensorModule` error variants (`SettingWeightsTooFast`, `CommittingWeightsTooFast`, `CommitRevealEnabled`, `NeuronNoValidatorPermit`, `IncorrectWeightVersionKey`, etc.), and generates ready-to-run SDK fixes.
+- **Live Block Extrinsic Inspector**: Decodes signed (including RFC-0078 `CheckMetadataHash` hardware-wallet txs) & inherent extrinsics directly from recent Finney/Testnet blocks (`SubtensorModule.commit_timelocked_mechanism_weights` with Drand `reveal_round`, `set_mechanism_weights`, `serve_axon`, `remove_stake` in Alpha, `feed_tao_usd_price`, `claim_root_with_hotkey`, `Drand`, `MevShield`).
 - **Dual-Mode Reproducibility (`LIVE RPC` + `VERIFIED SNAPSHOT`)**: Runs against live public Finney/Testnet RPC out of the box, AND bundles verified live snapshots captured on `2026-12-25` with exact block hashes so judges can audit deterministically even offline — with an explicit `LIVE RPC` vs `VERIFIED SNAPSHOT` badge across CLI, API, and Web UI.
 
 ---
@@ -84,16 +84,16 @@ TensorTrace was verified directly against live Bittensor Subtensor `specVersion 
 
 ### Real Finney Mainnet Diagnostics Uncovered Today (`#9,798,764`)
 
-| Subnet | Name | Neurons | Validators | Nakamoto-51 | HHI | Stale Vals | Weight-Copy Pairs (cos &ge; 0.96) | Commit-Reveal | Health Score |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: |
-| **SN1** | Apex | 256 | 11 | 1 | 0.615 | 3 | 25 (max cos `1.0000`) | Enabled | 35 / 100 (F) |
-| **SN3** | Teutonic | 1,329 | 1 | 1 (SPOF) | 1.000 | 0 | 0 | Disabled | 52 / 100 (D) |
-| **SN4** | Targon | 256 | 15 | 1 | 0.563 | 6 | 25 | Enabled | 29 / 100 (F) |
-| **SN8** | Vanta | 256 | 14 | 1 | 0.722 | 3 | 25 (+7 Trust/Consensus outliers) | Enabled | 33 / 100 (F) |
-| **SN18** | Zeus | 257 | 6 | 1 | 0.691 | 1 | 6 | Enabled | 49 / 100 (D) |
-| **SN19** | blockmachine | 256 | 14 | 1 | 0.424 | 6 | 25 | Disabled | 19 / 100 (F) |
+| Subnet | Name | Neurons | Validators | Nakamoto-51 | HHI | Stale Vals | dTAO Burn Sink | De-Burned Copy Pairs (Exact Clones) | Commit-Reveal | Health Score |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- | ---: |
+| **SN1** | Apex | 256 | 11 | 1 | 0.615 | 3 | UID 248 (`59.2%`) | 25 (**6 exact** u16 clones) | Enabled | 35 / 100 (F) |
+| **SN3** | Teutonic | 1,329 | 1 | 1 (SPOF) | 1.000 | 0 | — | 0 | Disabled | 52 / 100 (D) |
+| **SN4** | Targon | 256 | 15 | 1 | 0.563 | 6 | — | 25 (**25 exact** u16 clones) | Enabled | 29 / 100 (F) |
+| **SN8** | Vanta | 256 | 14 | 1 | 0.722 | 3 | UID 117 (`95.3%`) | 25 (**21 exact** u16 clones) | Enabled | 43 / 100 (D) |
+| **SN18** | Zeus | 257 | 6 | 1 | 0.691 | 1 | UID 200 (`63.8%`) | 6 (**3 exact** u16 clones) | Enabled | 49 / 100 (D) |
+| **SN19** | blockmachine | 256 | 14 | 1 | 0.424 | 6 | — | 25 (**21 exact** u16 clones) | Disabled | 19 / 100 (F) |
 
-Live decoded Finney extrinsics in blocks `#9,798,759–#9,798,764` included `SubtensorModule.commit_timelocked_mechanism_weights` (SN1, SN7, SN8, SN49, SN65), `SubtensorModule.set_mechanism_weights` (SN50, SN90), `SubtensorModule.serve_axon` (SN79), `SubtensorModule.remove_stake` (SN22), `Drand`, and `MevShield`.
+Live decoded Finney extrinsics in blocks `#9,798,759–#9,798,764` included `SubtensorModule.commit_timelocked_mechanism_weights` (CRv4 Drand rounds `#35,128,901–#35,129,997` across SN1, SN7, SN8, SN16, SN49, SN65), `SubtensorModule.set_mechanism_weights` (SN9, SN50, SN90, SN110), `SubtensorModule.serve_axon` (SN79), `SubtensorModule.remove_stake` (SN22 Alpha unstakes), `SubtensorModule.claim_root_with_hotkey`, `SubtensorModule.feed_tao_usd_price` (`$171.29`), `Drand`, and `MevShield`.
 
 ---
 

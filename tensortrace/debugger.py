@@ -23,6 +23,10 @@ SUBTENSOR_ERROR_CATALOG: dict[str, dict[str, str]] = {
         "cause": "Validator attempted to call `set_weights` before `weights_rate_limit` blocks elapsed since `last_update`.",
         "fix": "Wait until `last_update + weights_rate_limit` (see exact block countdown above) and throttle validator weight loop to `max(tempo, weights_rate_limit)`.",
     },
+    "CommittingWeightsTooFast": {
+        "cause": "Validator attempted to commit weights (`commit_weights` / `commit_timelocked_mechanism_weights`) faster than `weights_rate_limit` blocks.",
+        "fix": "Wait until `last_update + weights_rate_limit` blocks before submitting the next CRv3 / hash weight commit.",
+    },
     "CommitRevealEnabled": {
         "cause": "Called plain `set_weights` on a subnet where `commit_reveal_weights_enabled=True`.",
         "fix": "Switch to `subtensor.commit_weights(...)` / CRv3 timelocked weights (`commit_crv3_weights` / `commit_timelocked_weights`) instead of direct `set_weights`.",
@@ -48,12 +52,20 @@ SUBTENSOR_ERROR_CATALOG: dict[str, dict[str, str]] = {
         "fix": "Normalize and clip weights with `bittensor.utils.weight_utils.process_weights_for_netuid(...)` before submitting.",
     },
     "NotEnoughStakeToSetWeights": {
-        "cause": "Hotkey's effective stake on the subnet is below the minimum validator stake threshold (default 1,000 TAO equivalent or validator permit).",
+        "cause": "Hotkey's effective stake weight on the subnet is below the minimum validator stake threshold.",
         "fix": "Ensure the hotkey holds sufficient delegated/alpha stake and obtains `validator_permit=True` before setting weights.",
     },
+    "NeuronNoValidatorPermit": {
+        "cause": "Subtensor v602 dispatch error: hotkey is registered on the subnet but does not currently hold one of the top `max_validators` validator permits.",
+        "fix": "Increase stake on this subnet to enter top `max_validators` slots, or wait for the next epoch step after staking.",
+    },
     "NoValidatorPermit": {
-        "cause": "Hotkey is registered on the subnet but does not currently hold one of the top `max_validators` validator permits.",
+        "cause": "Alias for `NeuronNoValidatorPermit`: hotkey is registered on the subnet but lacks `validator_permit=True` (top `max_validators`).",
         "fix": "Increase stake on this subnet to enter top `max_validators` slots, or wait for the next epoch step.",
+    },
+    "SubNetDoesNotExist": {
+        "cause": "Target `netuid` is not registered on the selected Subtensor network.",
+        "fix": "Check active `netuid` values via `tensortrace overview --network finney`.",
     },
     "HotKeyNotRegisteredInSubNet": {
         "cause": "The signing hotkey is not registered on the target `netuid`.",
@@ -196,18 +208,29 @@ def diagnose_weight_tx(
 
     # 3. Commit-Reveal compatibility check
     cr_on = hyperparams.commit_reveal_weights_enabled
-    if action in ("set_weights", "set_mechanism_weights"):
+    direct_actions = ("set_weights", "set_mechanism_weights", "batch_set_weights")
+    cr_actions = (
+        "commit_weights",
+        "reveal_weights",
+        "commit_crv3_weights",
+        "commit_timelocked_weights",
+        "commit_mechanism_weights",
+        "reveal_mechanism_weights",
+        "commit_crv3_mechanism_weights",
+        "commit_timelocked_mechanism_weights",
+    )
+    if action in direct_actions:
         if cr_on:
             add_check(
                 "CommitRevealMode",
                 False,
                 "CRITICAL",
                 f"Subnet {netuid} has `commit_reveal_weights_enabled=True` (period={hyperparams.commit_reveal_period} epochs). Direct `{action}` will revert with `CommitRevealEnabled`!",
-                f"Use `commit_weights` or timelocked CRv3 (`commit_crv3_weights` / `subtensor.commit_weights(netuid={netuid}, ...)`).",
+                f"Use `commit_weights` or timelocked CRv3 (`commit_timelocked_mechanism_weights` / `subtensor.commit_weights(netuid={netuid}, ...)`).",
             )
         else:
             add_check("CommitRevealMode", True, "OK", "Commit-Reveal is disabled; direct `set_weights` is accepted.")
-    elif action in ("commit_weights", "reveal_weights", "commit_crv3_weights"):
+    elif action in cr_actions:
         if not cr_on:
             add_check(
                 "CommitRevealMode",
@@ -292,6 +315,7 @@ def diagnose_weight_tx(
     elif hotkey:
         target_neuron = next((n for n in neurons if n.hotkey == hotkey), None)
 
+    stake_unit = "TAO" if netuid == 0 else "α"
     if uid is not None or hotkey:
         if target_neuron is None:
             add_check(
@@ -306,15 +330,15 @@ def diagnose_weight_tx(
                 "HotkeyRegistered",
                 True,
                 "OK",
-                f"Found UID {target_neuron.uid} ({target_neuron.hotkey[:10]}..., stake={target_neuron.stake_tao:.2f} TAO).",
+                f"Found UID {target_neuron.uid} ({target_neuron.hotkey[:10]}..., stake={target_neuron.stake_tao:.2f} {stake_unit}).",
             )
-            if action != "serve_axon":
+            if action not in ("serve_axon", "serve_axon_tls"):
                 if not target_neuron.validator_permit:
                     add_check(
                         "ValidatorPermit",
                         False,
                         "CRITICAL",
-                        f"UID {target_neuron.uid} does NOT have `validator_permit=True` (stake={target_neuron.stake_tao:.2f} TAO; max_validators={hyperparams.max_validators}).",
+                        f"UID {target_neuron.uid} does NOT have `validator_permit=True` (reverts with `NeuronNoValidatorPermit`; stake={target_neuron.stake_tao:.2f} {stake_unit}; max_validators={hyperparams.max_validators}).",
                         "Increase stake on this hotkey to enter the top validator permit set before submitting weights.",
                     )
                 else:
@@ -322,7 +346,7 @@ def diagnose_weight_tx(
                         "ValidatorPermit",
                         True,
                         "OK",
-                        f"UID {target_neuron.uid} holds active validator_permit with {target_neuron.stake_tao:.2f} TAO stake.",
+                        f"UID {target_neuron.uid} holds active validator_permit with {target_neuron.stake_tao:.2f} {stake_unit} stake.",
                     )
 
                 # Rate-limit exact block calculation
@@ -344,16 +368,26 @@ def diagnose_weight_tx(
                         "OK",
                         f"Elapsed {elapsed} blocks since last_update={target_neuron.last_update} >= weights_rate_limit={hyperparams.weights_rate_limit}.",
                     )
+            else:
+                add_check(
+                    "ServingRateLimit",
+                    True,
+                    "OK",
+                    f"Subnet {netuid} `serving_rate_limit` is {hyperparams.serving_rate_limit} block(s); current axon={target_neuron.axon_ip}:{target_neuron.axon_port}.",
+                )
 
     has_critical_fail = any((not c["passed"]) and c["severity"] in ("CRITICAL", "HIGH") for c in checks)
     has_any_fail = any(not c["passed"] for c in checks)
     status = "WILL_FAIL" if has_critical_fail else ("WARNING" if has_any_fail else "PASS")
 
-    rec_method = "commit_weights" if hyperparams.commit_reveal_weights_enabled else "set_weights"
-    suggested_cli = (
-        f"subtensor.{rec_method}(wallet=wallet, netuid={netuid}, "
-        f"uids=uids, weights=weights, version_key={hyperparams.weights_version})"
-    )
+    if action in ("serve_axon", "serve_axon_tls"):
+        suggested_cli = f"subtensor.serve_axon(netuid={netuid}, axon=axon)"
+    else:
+        rec_method = "commit_weights" if hyperparams.commit_reveal_weights_enabled else "set_weights"
+        suggested_cli = (
+            f"subtensor.{rec_method}(wallet=wallet, netuid={netuid}, "
+            f"uids=uids, weights=weights, version_key={hyperparams.weights_version})"
+        )
 
     return WeightTxDiagnosis(
         netuid=netuid,

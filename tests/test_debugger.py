@@ -126,5 +126,37 @@ def test_error_catalog_lookup():
     hits = lookup_error_hint("SubtensorModule::SettingWeightsTooFast")
     assert any(h["error"] == "SettingWeightsTooFast" for h in hits)
 
+    v602_permit = lookup_error_hint("SubtensorModule::NeuronNoValidatorPermit")
+    assert any(h["error"] == "NeuronNoValidatorPermit" for h in v602_permit)
+
+    commit_fast = lookup_error_hint("CommittingWeightsTooFast")
+    assert any(h["error"] == "CommittingWeightsTooFast" for h in commit_fast)
+
     fuzzy = lookup_error_hint("transaction failed due to rate limit exceeded")
     assert any(h["error"] == "SettingWeightsTooFast" for h in fuzzy)
+
+
+def test_crv3_mechanism_action_and_serve_axon_cli_suggestion():
+    hp = _hp(cr=False)
+    neurons = [_neuron(7, permit=True, last_update=9_800)]
+    diag_cr = diagnose_weight_tx(
+        netuid=1,
+        block_number=10_000,
+        hyperparams=hp,
+        neurons=neurons,
+        action="commit_timelocked_mechanism_weights",
+        uid=7,
+    )
+    assert diag_cr.status == "WILL_FAIL"
+    assert any(c["check"] == "CommitRevealMode" and not c["passed"] for c in diag_cr.checks)
+
+    diag_axon = diagnose_weight_tx(
+        netuid=1,
+        block_number=10_000,
+        hyperparams=hp,
+        neurons=[_neuron(3, permit=False, last_update=0, stake_tao=1.0)],
+        action="serve_axon",
+        uid=3,
+    )
+    assert diag_axon.status == "PASS"
+    assert "serve_axon" in diag_axon.suggested_cli

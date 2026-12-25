@@ -64,7 +64,7 @@ PALLET_NAMES: dict[int, str] = {
     36: "TransactionFeeParameters",
 }
 
-# SubtensorModule (pallet index 7) dispatch call indices
+# SubtensorModule (pallet index 7) dispatch call indices (verified against state_getMetadata specVersion 602)
 SUBTENSOR_CALLS: dict[int, str] = {
     0: "set_weights",
     2: "add_stake",
@@ -75,7 +75,20 @@ SUBTENSOR_CALLS: dict[int, str] = {
     7: "burned_register",
     40: "serve_axon_tls",
     59: "register_network",
+    61: "dissolve_network",
     62: "root_register",
+    65: "decrease_take",
+    66: "increase_take",
+    67: "set_children",
+    68: "set_identity",
+    69: "sudo_set_tx_childkey_take_rate_limit",
+    70: "swap_hotkey",
+    72: "swap_hotkey_v2",
+    73: "schedule_swap_coldkey",
+    75: "set_childkey_take",
+    76: "sudo_set_min_childkey_take",
+    77: "sudo_set_max_childkey_take",
+    78: "set_subnet_identity",
     79: "register_network_with_identity",
     80: "batch_set_weights",
     83: "unstake_all",
@@ -86,14 +99,21 @@ SUBTENSOR_CALLS: dict[int, str] = {
     88: "add_stake_limit",
     89: "remove_stake_limit",
     90: "swap_stake_limit",
+    91: "try_associate_hotkey",
+    92: "start_call",
+    93: "associate_evm_key",
     96: "commit_weights",
     97: "reveal_weights",
     98: "batch_reveal_weights",
-    99: "commit_crv3_weights",
     100: "batch_commit_weights",
     101: "recycle_alpha",
     102: "burn_alpha",
-    103: "commit_timelocked_weights",
+    103: "remove_stake_full_limit",
+    109: "set_pending_childkey_cooldown",
+    110: "register_leased_network",
+    111: "terminate_lease",
+    112: "update_symbol",
+    113: "commit_timelocked_weights",
     114: "set_coldkey_auto_stake_hotkey",
     115: "commit_mechanism_weights",
     116: "reveal_mechanism_weights",
@@ -102,17 +122,60 @@ SUBTENSOR_CALLS: dict[int, str] = {
     119: "set_mechanism_weights",
     120: "root_dissolve_network",
     121: "claim_root",
+    124: "sudo_set_root_claim_threshold",
+    125: "announce_coldkey_swap",
+    126: "swap_coldkey_announced",
+    127: "dispute_coldkey_swap",
+    128: "reset_coldkey_swap",
+    129: "enable_voting_power_tracking",
+    130: "disable_voting_power_tracking",
+    131: "sudo_set_voting_power_ema_alpha",
     132: "add_stake_burn",
+    133: "clear_coldkey_swap_announcement",
     134: "register_limit",
+    135: "set_auto_parent_delegation_enabled",
     136: "lock_stake",
+    137: "move_lock",
+    138: "set_perpetual_lock",
+    139: "set_tempo",
+    140: "set_activity_cutoff_factor",
     141: "trigger_epoch",
+    142: "set_reject_locked_alpha",
+    143: "transfer_stake_and_hotkey",
+    144: "add_collateral",
+    145: "set_min_collateral",
+    147: "stake_into_basket",
+    148: "claim_root_with_hotkey",
+    149: "move_stake_limit",
+    150: "swap_basket",
+    151: "swap_basket_many",
     152: "pow_register",
+    153: "set_reject_staking_hotkey_growth",
+    154: "release_own_coldkey_swap_destination_reservation",
+    155: "announce_coldkey_swap_v2",
+    156: "reset_coldkey_swap_keep_locked",
+    157: "feed_tao_usd_price",
+    160: "move_gamma",
+    161: "close_gamma_deposit",
+    163: "set_gamma_deposit_daily_spend_cap",
+    166: "mint_gamma",
     167: "mint_gamma_with_stake",
+    168: "spend_gamma",
+    169: "set_service",
     170: "set_mech_weight_delegate",
     171: "set_mechanism_weights_for",
     172: "commit_mechanism_weights_for",
     173: "reveal_mechanism_weights_for",
+    174: "commit_timelocked_mechanism_weights_for",
+    175: "deposit_gamma",
+    176: "withdraw_gamma",
+    177: "transfer_gamma",
+    178: "disassociate_hotkey",
+    179: "associate_pq_evm_key",
     180: "add_stake_and_lock",
+    181: "subnet_owner_remark",
+    182: "redeem_basket",
+    200: "swap_coldkey",
 }
 
 
@@ -515,7 +578,9 @@ def decode_block_extrinsic(
             elif sig_tag == 2:  # Ecdsa = 65 bytes
                 r.read_bytes(65)
 
-            # SignedExtensions: Era + Compact<Nonce> + Compact<Tip> + CheckMetadataHash (mode byte)
+            # SignedExtensions: Era + Compact<Nonce> + Compact<Tip> + CheckMetadataHash (1-byte Mode enum)
+            # Per RFC-0078 & Subtensor v602 metadata (Type 732/733), CheckMetadataHash::Mode is ALWAYS 1 byte
+            # on the wire (0 = Disabled, 1 = Enabled); the 32-byte metadata hash lives only in AdditionalSigned.
             era_first = r.read_u8()
             if era_first != 0:
                 r.read_u8()  # mortal era is 2 bytes
@@ -523,11 +588,8 @@ def decode_block_extrinsic(
             _tip = r.read_compact()
             if r.remaining >= 3:
                 meta_mode = r.data[r.offset]
-                if meta_mode == 0 and r.data[r.offset + 1] in PALLET_NAMES:
-                    r.read_u8()  # CheckMetadataHash::Disabled
-                elif meta_mode == 1 and r.remaining >= 35:
+                if meta_mode in (0, 1) and r.data[r.offset + 1] in PALLET_NAMES:
                     r.read_u8()
-                    r.read_bytes(32)  # CheckMetadataHash::Enabled(32-byte hash)
         elif version == 5:
             # General/bare extrinsic v5: extension_version byte
             pass
@@ -580,7 +642,7 @@ def decode_block_extrinsic(
 def _parse_subtensor_call_args(
     call_name: str, r: ScaleReader
 ) -> tuple[dict[str, Any], int | None]:
-    """Decode key arguments of high-value SubtensorModule extrinsics."""
+    """Decode key arguments of high-value SubtensorModule extrinsics (specVersion 602)."""
     details: dict[str, Any] = {}
     netuid: int | None = None
     try:
@@ -601,32 +663,65 @@ def _parse_subtensor_call_args(
                 "sample_weights": vals[:8],
                 "version_key": version_key,
             }
+        elif call_name == "set_mechanism_weights" and r.remaining >= 5:
+            netuid = r.read_u16()
+            mecid = r.read_u8()
+            dest_len = r.read_compact()
+            dests = [r.read_u16() for _ in range(min(dest_len, 512))]
+            if dest_len > 512:
+                r.read_bytes((dest_len - 512) * 2)
+            val_len = r.read_compact()
+            vals = [r.read_u16() for _ in range(min(val_len, 512))]
+            if val_len > 512:
+                r.read_bytes((val_len - 512) * 2)
+            version_key = r.read_u64() if r.remaining >= 8 else None
+            details = {
+                "mecid": mecid,
+                "uid_count": dest_len,
+                "sample_uids": dests[:8],
+                "sample_weights": vals[:8],
+                "version_key": version_key,
+            }
         elif call_name == "commit_weights" and r.remaining >= 34:
             netuid = r.read_u16()
             commit_hash = "0x" + r.read_bytes(32).hex()
             details = {"commit_hash": commit_hash}
-        elif call_name == "commit_crv3_weights" and r.remaining >= 4:
+        elif call_name == "commit_mechanism_weights" and r.remaining >= 35:
             netuid = r.read_u16()
-            cipher_len = r.read_compact()
-            details = {"ciphertext_bytes": cipher_len}
+            mecid = r.read_u8()
+            commit_hash = "0x" + r.read_bytes(32).hex()
+            details = {"mecid": mecid, "commit_hash": commit_hash}
         elif call_name == "reveal_weights" and r.remaining >= 4:
             netuid = r.read_u16()
             uid_len = r.read_compact()
             details = {"uid_count": uid_len}
-        elif call_name in (
-            "commit_mechanism_weights",
-            "set_mechanism_weights",
-            "reveal_mechanism_weights",
-            "commit_crv3_mechanism_weights",
-            "commit_timelocked_mechanism_weights",
-        ) and r.remaining >= 3:
+        elif call_name == "reveal_mechanism_weights" and r.remaining >= 5:
             netuid = r.read_u16()
             mecid = r.read_u8()
-            details = {"mecid": mecid}
+            uid_len = r.read_compact()
+            details = {"mecid": mecid, "uid_count": uid_len}
+        elif call_name in (
+            "commit_crv3_mechanism_weights",
+            "commit_timelocked_mechanism_weights",
+        ) and r.remaining >= 4:
+            netuid = r.read_u16()
+            mecid = r.read_u8()
+            cipher_len = r.read_compact()
+            details = {"mecid": mecid, "ciphertext_bytes": cipher_len}
+            if r.remaining >= cipher_len + 8:
+                r.read_bytes(cipher_len)
+                details["reveal_round"] = r.read_u64()
+                if call_name == "commit_timelocked_mechanism_weights" and r.remaining >= 2:
+                    details["cr_version"] = r.read_u16()
         elif call_name == "commit_timelocked_weights" and r.remaining >= 4:
             netuid = r.read_u16()
             cipher_len = r.read_compact()
             details = {"ciphertext_bytes": cipher_len}
+            if r.remaining >= cipher_len + 8:
+                r.read_bytes(cipher_len)
+                details["reveal_round"] = r.read_u64()
+                if r.remaining >= 2:
+                    details["cr_version"] = r.read_u16()
         elif call_name in ("serve_axon", "serve_axon_tls") and r.remaining >= 27:
             netuid = r.read_u16()
             version = r.read_u32()
@@ -638,7 +733,7 @@ def _parse_subtensor_call_args(
                 "ip": decode_ip(ip_int, ip_type),
                 "port": port,
             }
-        elif call_name in ("add_stake", "remove_stake", "add_stake_limit", "remove_stake_limit") and r.remaining >= 34:
+        elif call_name in ("add_stake", "add_stake_limit", "add_stake_burn") and r.remaining >= 34:
             hotkey = r.read_account_id()
             netuid = r.read_u16()
             amount_rao = r.read_u64() if r.remaining >= 8 else 0
@@ -646,10 +741,50 @@ def _parse_subtensor_call_args(
                 "hotkey": hotkey,
                 "amount_tao": round(amount_rao / 1_000_000_000.0, 4),
             }
-        elif call_name in ("burned_register", "register") and r.remaining >= 34:
+        elif call_name in ("remove_stake", "remove_stake_limit") and r.remaining >= 34:
+            # On Dynamic TAO (v602), remove_stake unstakes AlphaBalance (Subnet Alpha Rao), not TAO!
+            hotkey = r.read_account_id()
+            netuid = r.read_u16()
+            amount_alpha_rao = r.read_u64() if r.remaining >= 8 else 0
+            details = {
+                "hotkey": hotkey,
+                "amount_alpha": round(amount_alpha_rao / 1_000_000_000.0, 4),
+            }
+        elif call_name == "remove_stake_full_limit" and r.remaining >= 34:
+            hotkey = r.read_account_id()
+            netuid = r.read_u16()
+            details = {"hotkey": hotkey}
+        elif call_name == "burned_register" and r.remaining >= 34:
             netuid = r.read_u16()
             hotkey = r.read_account_id()
             details = {"hotkey": hotkey}
+        elif call_name == "register_limit" and r.remaining >= 42:
+            netuid = r.read_u16()
+            hotkey = r.read_account_id()
+            limit_rao = r.read_u64()
+            details = {
+                "hotkey": hotkey,
+                "limit_price_tao": round(limit_rao / 1_000_000_000.0, 4),
+            }
+        elif call_name in ("register", "pow_register") and r.remaining >= 50:
+            # Call [6] register: (netuid: u16, block_number: u64, nonce: u64, work: Vec<u8>, hotkey: AccountId32, coldkey: AccountId32)
+            netuid = r.read_u16()
+            pow_block = r.read_u64()
+            nonce = r.read_u64()
+            _work = r.read_vec_u8()
+            hotkey = r.read_account_id()
+            details = {"hotkey": hotkey, "pow_block": pow_block, "nonce": nonce}
+        elif call_name == "set_children" and r.remaining >= 35:
+            hotkey = r.read_account_id()
+            netuid = r.read_u16()
+            children_count = r.read_compact()
+            details = {"hotkey": hotkey, "children_count": children_count}
+        elif call_name == "claim_root_with_hotkey" and r.remaining >= 32:
+            hotkey = r.read_account_id()
+            details = {"hotkey": hotkey}
+        elif call_name == "feed_tao_usd_price" and r.remaining >= 8:
+            raw_price = r.read_u64()
+            details = {"price_raw": raw_price, "price_usd": round(raw_price / 1_000_000_000.0, 4)}
     except Exception:
         pass
     return details, netuid

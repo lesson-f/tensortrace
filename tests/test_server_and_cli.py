@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import json
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pytest
+
 from tensortrace.cli import main as cli_main
+from tensortrace.rpc import validate_rpc_endpoint
 from tensortrace.server import create_server
 
 SNAPSHOT_FINNEY = Path(__file__).resolve().parent.parent / "snapshots" / "finney_live_snapshot.json"
@@ -92,8 +96,39 @@ def test_http_server_endpoints_snapshot():
         )
         with urllib.request.urlopen(req) as resp:
             dbg = json.loads(resp.read().decode("utf-8"))
+            assert resp.headers.get("X-Content-Type-Options") == "nosniff"
             assert dbg["status"] == "WILL_FAIL"
             assert any("SettingWeightsTooFast" in c["check"] for c in dbg["checks"])
+
+        # 7. SSRF protection: arbitrary http:// URLs in ?network= or POST body must be rejected (HTTP 400)
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(f"{base}/api/overview?network=http://127.0.0.1:9999/ssrf")
+        assert exc_info.value.code == 400
+
+        ssrf_post = urllib.request.Request(
+            f"{base}/api/debug-tx",
+            data=json.dumps({"network": "http://169.254.169.254/latest", "netuid": 1}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_post:
+            urllib.request.urlopen(ssrf_post)
+        assert exc_post.value.code == 400
+
+        # 8. Out-of-range u16 netuid must return HTTP 400
+        with pytest.raises(urllib.error.HTTPError) as exc_netuid:
+            urllib.request.urlopen(f"{base}/api/subnet/70000?network=snapshot")
+        assert exc_netuid.value.code == 400
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_validate_rpc_endpoint_ssrf_and_case_preservation():
+    url = "https://entrypoint-finney.opentensor.ai:443/v2/AbCdEfKey"
+    assert validate_rpc_endpoint(url, allow_private=False) == url
+    with pytest.raises(ValueError):
+        validate_rpc_endpoint("http://127.0.0.1:9944", allow_private=False)
+    with pytest.raises(ValueError):
+        validate_rpc_endpoint("http://localhost:9944", allow_private=False)
+    with pytest.raises(ValueError):
+        validate_rpc_endpoint("file:///etc/passwd", allow_private=True)
